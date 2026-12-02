@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.7.0](https://github.com/KhaledSaeed18/cliprobe/compare/v1.6.1...v1.7.0) (2026-12-02)
+
+### Features
+
+* **write-error:** warn when a program exits 0 or crashes as writes to stdout fail ([ae1ca45](https://github.com/KhaledSaeed18/cliprobe/commit/ae1ca450cf4ad82ede91194b26659fb7449832f5))
+
+### Bug Fixes
+
+* **cli:** report a failed write to stdout and exit 2 ([d07118e](https://github.com/KhaledSaeed18/cliprobe/commit/d07118e3bf99265725d2e7a70f173ed570551e91))
+
 ## [1.6.1](https://github.com/KhaledSaeed18/cliprobe/compare/v1.6.0...v1.6.1) (2026-11-25)
 
 ## [1.6.0](https://github.com/KhaledSaeed18/cliprobe/compare/v1.5.1...v1.6.0) (2026-11-25)
