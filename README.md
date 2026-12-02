@@ -75,7 +75,7 @@ When a program's output goes into a reader that stops early (`| head`, `grep -q`
 
 In a census of the 100 most-downloaded npm packages that ship a command (119 commands, run offline in a throwaway container), **9 crashed this way every time**: esbuild, browserslist, update-browserslist-db, autoprefixer, husky, tsconfck, ts-jest, rolldown, and tsx on `--version`. Since then esbuild and browserslist have fixed it; the other seven still crashed when re-checked at their November 2026 versions. The best-known existing CLI auditor rated the first 8 as passing its SIGPIPE check. The same census found two commands that print color codes into a pipe (`giget --help`, `tsx --help`), five whose `--help` or `--version` waits for stdin (he, cssesc, ansi-html, webpack and webpack-dev-server), and no false failures: every `FAIL` reproduced by hand. (A census of `--help` and `--version` can't exercise ctrl-c, sigterm or control-chars, which need a command that keeps running or takes a path; their fixtures and real-tool tests are in `test/`.)
 
-The other checks cover the rest of what goes wrong between a program and the thing reading it: color codes leaking into logs and agent transcripts, Ctrl-C that is ignored or ends in a stack trace, child processes left running after `kill` or `docker stop`, a terminal left with a hidden cursor or no line wrapping after Ctrl-C, and file names that can send escape sequences to your terminal.
+The other checks cover the rest of what goes wrong between a program and the thing reading it: output lost on a full disk while the program exits 0, color codes leaking into logs and agent transcripts, Ctrl-C that is ignored or ends in a stack trace, child processes left running after `kill` or `docker stop`, a terminal left with a hidden cursor or no line wrapping after Ctrl-C, and file names that can send escape sequences to your terminal.
 
 - **Evidence, never a score.** Every result is a verdict with the error line, the first stack frame in the target's own code, or the escape sequence that leaked.
 - **No false fails.** A new check starts as warn-only and is calibrated against real tools before it may fail.
@@ -91,7 +91,7 @@ The other checks cover the rest of what goes wrong between a program and the thi
 - [In CI](#in-ci)
 - [JSON output](#json-output)
 - [Stability](#stability)
-- [Checks](#checks): [closed-pipe](#closed-pipe), [color](#color), [pipe-escapes](#pipe-escapes), [stdin](#stdin), [ctrl-c](#ctrl-c), [sigterm](#sigterm), [restore](#restore), [control-chars](#control-chars), [info checks](#info-checks)
+- [Checks](#checks): [closed-pipe](#closed-pipe), [write-error](#write-error), [color](#color), [pipe-escapes](#pipe-escapes), [stdin](#stdin), [ctrl-c](#ctrl-c), [sigterm](#sigterm), [restore](#restore), [control-chars](#control-chars), [info checks](#info-checks)
 - [Fixing a failure in a Node.js CLI](#fixing-a-failure-in-a-nodejs-cli)
 - [Agent skill](#agent-skill)
 - [Safety](#safety)
@@ -150,11 +150,11 @@ A probe runs `<command>` with its own args, in place of the args after the comma
 
 ## Exit codes
 
-| Code | Meaning                                                                                    |
-| ---- | ------------------------------------------------------------------------------------------ |
-| `0`  | No check failed                                                                            |
-| `1`  | A check failed, or warned with `--strict`                                                  |
-| `2`  | Usage error, the command could not run, or the `--output-file` report could not be written |
+| Code | Meaning                                                                                                       |
+| ---- | ------------------------------------------------------------------------------------------------------------- |
+| `0`  | No check failed                                                                                               |
+| `1`  | A check failed, or warned with `--strict`                                                                     |
+| `2`  | Usage error, the command could not run, or the report could not be written (to stdout or the `--output-file`) |
 
 A command that can't run is reported once, before any check runs, with exit `2` and no report: one that isn't on `PATH`, a directory, a file without the execute bit (`chmod +x`), or a script whose `#!` interpreter is missing. A file this system can't execute at all, such as a binary built for another platform, makes every check say could-not-run (`ERROR`), so cliprobe exits `2` there too; on Linux, where `/bin/sh` tries such a file as a script, cliprobe recognizes the shell's complaint. An `--output-file` path that can't be written, such as a directory or a folder without write permission, is also reported before any check runs, with exit `2`. If the file still can't be written at the end, cliprobe prints the human report first, so no result is lost, then the error, and exits `2` even when a check failed: CI fails the step either way. That makes cliprobe usable as a CI gate.
 
@@ -225,7 +225,7 @@ From 1.0, cliprobe follows semantic versioning, and these hold for every 1.x rel
 
 ## Checks
 
-A default run does the eight checks below: closed-pipe, color, pipe-escapes, stdin, ctrl-c, sigterm, restore and control-chars. Each one reports evidence, never a score. Two info checks, startup and baseline, run only when you name them with `--check`.
+A default run does the nine checks below: closed-pipe, write-error, color, pipe-escapes, stdin, ctrl-c, sigterm, restore and control-chars. Each one reports evidence, never a score. Two info checks, startup and baseline, run only when you name them with `--check`.
 
 A command that keeps running, such as a server, a watcher or a full-screen program, is what ctrl-c, sigterm and restore need. Give it after the command, or add it with `--probe` to keep the `--version` and `--help` probes in the same run; ctrl-c and sigterm only run the probes you name, and control-chars only those with `{fixture}`, so one run covers every check:
 
@@ -247,6 +247,18 @@ cliprobe runs the command twice: once normally, then with stdout set to a pipe w
 | `SKIP`  | Wrote nothing to stdout for this invocation (or before the timeout), so pass args that print something                     |
 
 Servers and watchers crash the same way. Among 38 watch and serve modes of popular npm tools, 8 died with `Error: write EPIPE` as soon as their stdout reader went away, each confirmed by hand: `jest --watchAll`, `live-server`, `mocha --watch`, `nodemon`, `parcel`, `rolldown -w`, `srvx` and `vite build --watch`. None was flagged falsely.
+
+### write-error
+
+cliprobe runs the command twice: once normally, then with stdout set to `/dev/full`, a Linux device where every write fails with `ENOSPC` (no space left on device), exactly as on a full disk. A program whose output never arrived must say so and exit non-zero, or `my-cli > report.json` on a full disk looks like success to the script, CI job or agent that ran it. GNU coreutils, git and Python do this. Node.js programs that print with `console.log` don't: it drops the failed write silently, and the program exits 0. Results:
+
+| Verdict | Meaning                                                                                                                     |
+| ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `PASS`  | Exited non-zero (with its error as evidence) or was stopped by a signal, or, for a command that keeps running, kept running |
+| `WARN`  | Exited 0 though its output was lost, crashed with a stack trace, or hung                                                    |
+| `SKIP`  | Wrote nothing to stdout for this invocation (or before the timeout), or the system has no `/dev/full` (macOS)               |
+
+The check is new in 1.7 and only warns: it never fails before a census of real tools and the next major release. It runs on Linux only, since macOS has no `/dev/full`; run it in CI on a Linux runner, or in a container.
 
 ### color
 
@@ -353,14 +365,17 @@ These report an observation with the verdict `INFO` and never fail. They run onl
 
 ## Fixing a failure in a Node.js CLI
 
-**closed-pipe:** handle `EPIPE` on stdout once, near your entry point:
+**closed-pipe** and **write-error:** handle errors on stdout once, near your entry point. A closed pipe (`EPIPE`) means the reader has all it wants, so stop quietly; any other failed write, such as a full disk (`ENOSPC`), lost output, so say so and exit non-zero:
 
 ```js
 process.stdout.on('error', (error) => {
   if (error.code === 'EPIPE') process.exit(0);
-  throw error;
+  console.error(`my-cli: cannot write output: ${error.message}`);
+  process.exit(1);
 });
 ```
+
+The same handler catches writes made with `console.log`, which otherwise drops a failed write silently and lets the program exit 0.
 
 **color:** decide once, from the stream you write to:
 
