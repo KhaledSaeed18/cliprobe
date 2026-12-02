@@ -3,10 +3,12 @@
 import { handleInterrupts } from '../core/interrupt.ts';
 import { run } from './program.ts';
 
-// cliprobe practises what it checks: a closed stdout ends it quietly.
+// cliprobe practises what it checks: a closed stdout ends it quietly, and any
+// other failed write (a full disk) is reported, with exit 2, not a stack trace.
 process.stdout.on('error', (error: NodeJS.ErrnoException) => {
     if (error.code === 'EPIPE') process.exit(process.exitCode ?? 0);
-    throw error;
+    process.stderr.write(`cliprobe: cannot write the report: ${error.message}\n`);
+    process.exit(2);
 });
 
 // Ctrl-C, SIGTERM or SIGHUP stop the probe and remove the temporary files
