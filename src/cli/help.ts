@@ -17,6 +17,11 @@ Checks:
                 piped into a reader that quits early (head, grep -q, an agent).
                 A well-behaved program exits quietly; a buggy one crashes with
                 an EPIPE error and a stack trace.
+  write-error   Runs the command with stdout on /dev/full, where every write
+                fails as on a full disk (Linux only; skipped elsewhere). Warns
+                if it exits 0 anyway, so the lost output looks like success,
+                crashes with a stack trace, or hangs. A careful program prints
+                the error and exits non-zero.
   color         Runs the command into a pipe, then under a terminal, then under
                 a terminal with NO_COLOR=1. Fails if color codes reach a pipe;
                 warns if color goes to a piped stderr or NO_COLOR is ignored.
@@ -91,7 +96,7 @@ Options:
   -v, --version      Show the version
 
 Exit codes: 0 no failures, 1 a check failed (or warned, with --strict), 2 usage
-error, could not run, or could not write the --output-file report.
+error, could not run, or could not write the report (to stdout or the file).
 Runs the target in the current directory without a shell, with stdin closed
 (the stdin, ctrl-c and sigterm checks use a pipe they never write to), a
 temporary HOME and a minimal environment. Only run programs you trust. When a

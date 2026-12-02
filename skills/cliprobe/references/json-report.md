@@ -26,6 +26,7 @@ Text from the program is escaped in the JSON text: control characters, line sepa
 | Check           | Default probes        | Fails when                                                                              | Warns when                                                                                                                                                |
 | --------------- | --------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `closed-pipe`   | yes                   | It prints an EPIPE error or stack and changes its exit code, or hangs, on a closed pipe | It prints a write error but keeps its exit code                                                                                                           |
+| `write-error`   | yes                   | Never; new checks start as warnings                                                     | Writes to stdout fail with `ENOSPC` (`/dev/full`, Linux only) and it exits 0 anyway, crashes with a stack trace, or hangs                                 |
 | `color`         | yes                   | Color or style codes reach stdout in a pipe                                             | Color reaches stderr in a pipe, or `NO_COLOR` doesn't turn it off                                                                                         |
 | `pipe-escapes`  | yes                   | Cursor, erase, hyperlink, title or other OSC codes reach a pipe                         | Only carriage returns, or only escape sequences added in 1.5 (`escape`, `reset`, `string`, `c1`, OSC without `;`), reach the pipe                         |
 | `stdin`         | yes                   | `--help` or `--version` waits for stdin                                                 | A probe you wrote prompts although stdin isn't a terminal                                                                                                 |
@@ -34,7 +35,7 @@ Text from the program is escaped in the JSON text: control characters, line sepa
 | `restore`       | yes                   | Never                                                                                   | A terminal mode (hidden cursor, alternate screen, ...) is left on, or a terminal setting such as echo or line editing is left off (`details.settingsOff`) |
 | `control-chars` | needs `{fixture}`     | An escape sequence from a file name reaches the terminal unescaped                      | A C1 control, carriage return or newline from a name reaches it unescaped                                                                                 |
 
-`SKIP` always says what was missing: a probe that keeps running, a probe with `{fixture}`, output to judge, or the `script` command. Two info checks, `startup` and `baseline`, run only when named with `--check` and never fail.
+`SKIP` always says what was missing: a probe that keeps running, a probe with `{fixture}`, output to judge, the `script` command, or `/dev/full` (macOS has none). Two info checks, `startup` and `baseline`, run only when named with `--check` and never fail.
 
 ## One-liners
 

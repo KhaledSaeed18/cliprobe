@@ -18,6 +18,7 @@ body:
       # Pinned to the check registry (src/checks/index.ts) by test/community.test.ts.
       options:
         - closed-pipe
+        - write-error
         - color
         - pipe-escapes
         - stdin

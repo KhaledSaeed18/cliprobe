@@ -73,6 +73,7 @@
         "checkName": {
             "enum": [
                 "closed-pipe",
+                "write-error",
                 "color",
                 "pipe-escapes",
                 "stdin",
@@ -149,6 +150,22 @@
                         "properties": {
                             "details": {
                                 "$ref": "#/$defs/details.closed-pipe"
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {
+                            "check": {
+                                "const": "write-error"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "details": {
+                                "$ref": "#/$defs/details.write-error"
                             }
                         }
                     }
@@ -326,6 +343,54 @@
                 "closed": {
                     "type": "object",
                     "description": "The run with stdout closed.",
+                    "required": ["exitCode", "signal", "timedOut", "stderr"],
+                    "properties": {
+                        "exitCode": {
+                            "type": ["integer", "null"],
+                            "description": "Exit code; null if it was killed by a signal or never ran."
+                        },
+                        "signal": {
+                            "type": ["string", "null"],
+                            "description": "Signal that ended it, such as \"SIGPIPE\"; null if it exited."
+                        },
+                        "timedOut": {
+                            "type": "boolean"
+                        },
+                        "stderr": {
+                            "type": "string",
+                            "description": "What it printed to stderr, up to 64 KiB."
+                        }
+                    }
+                }
+            }
+        },
+        "details.write-error": {
+            "type": "object",
+            "description": "A normal run into a pipe, then a run with stdout on /dev/full, where every write fails with ENOSPC.",
+            "required": ["baseline", "full"],
+            "properties": {
+                "baseline": {
+                    "type": "object",
+                    "description": "The normal run.",
+                    "required": ["exitCode", "signal", "stdoutBytes"],
+                    "properties": {
+                        "exitCode": {
+                            "type": ["integer", "null"],
+                            "description": "Exit code; null if it was killed by a signal or never ran."
+                        },
+                        "signal": {
+                            "type": ["string", "null"],
+                            "description": "Signal that ended it, such as \"SIGPIPE\"; null if it exited."
+                        },
+                        "stdoutBytes": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
+                    }
+                },
+                "full": {
+                    "type": ["object", "null"],
+                    "description": "The run with stdout on /dev/full; null if it did not run (nothing written to stdout, the program could not start, or no /dev/full, as on macOS).",
                     "required": ["exitCode", "signal", "timedOut", "stderr"],
                     "properties": {
                         "exitCode": {

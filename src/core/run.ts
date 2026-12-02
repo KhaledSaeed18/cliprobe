@@ -1,5 +1,5 @@
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
-import { closeSync, constants, openSync, rmSync } from 'node:fs';
+import { closeSync, constants, existsSync, openSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
     type GroupMember,
@@ -14,11 +14,22 @@ import { sandbox } from './sandbox.ts';
 import { notAProgram, shellFallbackError } from './which.ts';
 
 const STDERR_CAP = 64 * 1024;
+
+/** A device on Linux that accepts no data: every write to it fails with ENOSPC. */
+export const DEV_FULL = '/dev/full';
+
+/** Whether this system has /dev/full (Linux does; macOS doesn't). */
+export const hasDevFull = (): boolean => existsSync(DEV_FULL);
 const STDOUT_CAP = 1024 * 1024;
 
 export interface RunOptions {
     /** Make stdout a pipe whose read end is already closed. */
     closedStdout?: boolean;
+    /**
+     * Make stdout /dev/full, where every write fails with ENOSPC, as on a full
+     * disk. Linux only: check `hasDevFull()` first.
+     */
+    fullStdout?: boolean;
     /** Kill the whole process group after this many milliseconds. */
     timeout: number;
     /** Changes to the minimal environment; `undefined` removes a variable. */
@@ -102,12 +113,14 @@ const delay = (ms: number): Promise<void> =>
  * Runs one invocation. With `closedStdout`, stdout is the write end of a FIFO
  * whose read end is closed before the program starts, so its first write to
  * stdout fails (EPIPE, or SIGPIPE for programs that keep the default handler).
+ * With `fullStdout`, stdout is /dev/full, so every write fails with ENOSPC.
  */
 export function run(
     command: string,
     args: readonly string[],
     {
         closedStdout = false,
+        fullStdout = false,
         timeout,
         env: overrides = {},
         extraGroup,
@@ -129,6 +142,8 @@ export function run(
         const reader = openSync(fifo, constants.O_RDONLY | constants.O_NONBLOCK);
         stdoutFd = openSync(fifo, constants.O_WRONLY | constants.O_NONBLOCK);
         closeSync(reader);
+    } else if (fullStdout) {
+        stdoutFd = openSync(DEV_FULL, 'w');
     }
 
     return new Promise((resolve) => {

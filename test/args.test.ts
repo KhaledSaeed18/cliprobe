@@ -46,6 +46,7 @@ describe('selectChecks', () => {
     it('selects every check but no info check when no names are given', () => {
         expect(selectChecks([]).checks.map((c) => c.name)).toEqual([
             'closed-pipe',
+            'write-error',
             'color',
             'pipe-escapes',
             'stdin',
@@ -74,7 +75,7 @@ describe('selectChecks', () => {
         const names = (n: string[], s: string[]): string[] =>
             selectChecks(n, s).checks.map((c) => c.name);
         expect(names([], ['color', 'restore'])).not.toContain('color');
-        expect(names([], ['color', 'restore'])).toHaveLength(6);
+        expect(names([], ['color', 'restore'])).toHaveLength(7);
         expect(names(['color', 'stdin'], ['color'])).toEqual(['stdin']);
         expect(names(['color'], ['color'])).toEqual([]);
     });

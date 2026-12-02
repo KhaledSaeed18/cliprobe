@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CHECKS } from '../src/checks/index.ts';
+import { hasDevFull } from '../src/core/run.ts';
 import { VERSION } from '../src/version.ts';
 import { cliprobe, probeJson, type Report } from './helpers/cli.ts';
 
@@ -112,7 +113,7 @@ describe('agent skill: eval fixtures', () => {
         expect(parsed.skill_name).toBe('cliprobe');
         expect(parsed.evals.every((e) => e.prompt.includes('{fixtures}'))).toBe(true);
         expect(evals).toContain('7 failures');
-        expect(evals).toContain('21 passed, 4 skipped');
+        expect(evals).toContain('25 passed, 4 skipped on Linux; 21 passed, 8 skipped on macOS');
     });
 
     it('notes-cli: fails where evals.json says, and nowhere else', async () => {
@@ -120,7 +121,8 @@ describe('agent skill: eval fixtures', () => {
             probes,
         });
         expect(status).toBe(1);
-        expect(report.summary).toMatchObject({ fail: 7, warn: 0, error: 0 });
+        // write-error warns on every probe where /dev/full exists, and skips elsewhere.
+        expect(report.summary).toMatchObject({ fail: 7, warn: hasDevFull() ? 4 : 0, error: 0 });
         expect(verdicts(report).filter((v) => v.startsWith('fail'))).toEqual([
             'fail closed-pipe --version',
             'fail closed-pipe --help',
@@ -137,7 +139,11 @@ describe('agent skill: eval fixtures', () => {
             probes,
         });
         expect(status).toBe(0);
-        expect(report.summary).toMatchObject({ pass: 21, fail: 0, warn: 0, skip: 4, error: 0 });
+        expect(report.summary).toMatchObject(
+            hasDevFull()
+                ? { pass: 25, fail: 0, warn: 0, skip: 4, error: 0 }
+                : { pass: 21, fail: 0, warn: 0, skip: 8, error: 0 }
+        );
     });
 
     it('verify mode detects changed, deleted and added files', async () => {
