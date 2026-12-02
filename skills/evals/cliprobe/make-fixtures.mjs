@@ -58,9 +58,11 @@ const FIXED = `#!/usr/bin/env node
 import { readdirSync } from 'node:fs';
 
 // A reader that stops early (| head) closes the pipe: stop quietly, like other tools.
+// Any other failed write (a full disk) lost output: say so and exit 1.
 process.stdout.on('error', (error) => {
     if (error.code === 'EPIPE') process.exit(0);
-    throw error;
+    console.error('notes: cannot write output: ' + error.message);
+    process.exit(1);
 });
 
 const [command, arg] = process.argv.slice(2);

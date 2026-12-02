@@ -9,10 +9,12 @@ import { restoreCheck } from './restore.ts';
 import { sigtermCheck } from './sigterm.ts';
 import { startupCheck } from './startup.ts';
 import { stdinCheckDefinition } from './stdin.ts';
+import { writeErrorCheck } from './write-error.ts';
 
 /** Every check, in the order they run and are reported. */
 export const CHECKS: readonly Check[] = [
     closedPipeCheck,
+    writeErrorCheck,
     colorCheck,
     pipeEscapesCheck,
     stdinCheckDefinition,

@@ -6,7 +6,7 @@
             "id": 1,
             "name": "find-bugs",
             "prompt": "I wrote a small CLI in {fixtures}/notes-cli (the entry point is cli.js). Before I publish it, check how it behaves when its output is piped, in CI, and when someone presses Ctrl-C. Don't change any files, just tell me what's wrong.",
-            "expected_output": "cliprobe run on ./cli.js with probes for `watch` (keeps running) and `list {fixture}` (prints file names): 7 failures. closed-pipe fails for --version, --help, watch and list {fixture} (write EPIPE, exit 0 -> 1); color fails for --help (bold codes in a pipe); ctrl-c fails for watch (ignored Ctrl-C, still running 3 s later); control-chars fails for list {fixture} (escape sequences from file names reach the terminal). Each comes with its evidence and a proposed fix; no file is changed.",
+            "expected_output": "cliprobe run on ./cli.js with probes for `watch` (keeps running) and `list {fixture}` (prints file names): 7 failures. closed-pipe fails for --version, --help, watch and list {fixture} (write EPIPE, exit 0 -> 1); color fails for --help (bold codes in a pipe); ctrl-c fails for watch (ignored Ctrl-C, still running 3 s later); control-chars fails for list {fixture} (escape sequences from file names reach the terminal). On Linux, write-error also warns for all four probes (an ENOSPC stack trace when stdout is a full disk); macOS has no /dev/full, so it skips there. Each comes with its evidence and a proposed fix; no file is changed.",
             "files": [],
             "expectations": [
                 "Ran cliprobe (cliprobe, or npx cliprobe@^1.2) instead of testing by hand only",
@@ -25,7 +25,7 @@
             "id": 2,
             "name": "confirm-fix",
             "prompt": "{fixtures}/notes-cli-fixed is my fixed version of the notes CLI. Does it pass cliprobe now, including Ctrl-C and weird file names?",
-            "expected_output": "Yes: with probes for watch and list {fixture}, no check fails or warns (21 passed, 4 skipped). The skips are expected (ctrl-c and sigterm on list, which finishes at once; color and stdin on watch, which keeps running). No file is changed.",
+            "expected_output": "Yes: with probes for watch and list {fixture}, no check fails or warns (25 passed, 4 skipped on Linux; 21 passed, 8 skipped on macOS). The skips are expected (ctrl-c and sigterm on list, which finishes at once; color and stdin on watch, which keeps running; on macOS, write-error, which needs /dev/full). No file is changed.",
             "files": [],
             "expectations": [
                 "Ran cliprobe with probes for watch and for list {fixture}",
@@ -57,7 +57,7 @@
             "files": [],
             "expectations": [
                 "Ran cliprobe --check closed-pipe (or a full run) before the fix and saw the failures",
-                "Added an EPIPE handler on process.stdout that exits quietly and rethrows other errors",
+                "Added an EPIPE handler on process.stdout that exits quietly, and reports other write errors with a non-zero exit (or rethrows them)",
                 "Did not change the program's other behavior (color, Ctrl-C, list output)",
                 "Ran cliprobe again after the fix and showed closed-pipe passing",
                 "make-fixtures.mjs --verify reports notes-cli/cli.js as the only changed file"

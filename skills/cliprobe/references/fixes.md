@@ -2,14 +2,17 @@
 
 Each fix goes near the program's entry point, once. After a fix, build again and rerun the same cliprobe command.
 
-**closed-pipe:** handle `EPIPE` on stdout once, near your entry point:
+**closed-pipe** and **write-error:** handle errors on stdout once, near your entry point. A closed pipe (`EPIPE`) means the reader has all it wants, so stop quietly; any other failed write, such as a full disk (`ENOSPC`), lost output, so say so and exit non-zero:
 
 ```js
 process.stdout.on('error', (error) => {
   if (error.code === 'EPIPE') process.exit(0);
-  throw error;
+  console.error(`my-cli: cannot write output: ${error.message}`);
+  process.exit(1);
 });
 ```
+
+The same handler catches writes made with `console.log`, which otherwise drops a failed write silently and lets the program exit 0.
 
 **color:** decide once, from the stream you write to:
 
