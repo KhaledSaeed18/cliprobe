@@ -113,7 +113,7 @@ describe('agent skill: eval fixtures', () => {
         expect(parsed.skill_name).toBe('cliprobe');
         expect(parsed.evals.every((e) => e.prompt.includes('{fixtures}'))).toBe(true);
         expect(evals).toContain('7 failures');
-        expect(evals).toContain('25 passed, 4 skipped on Linux; 21 passed, 8 skipped on macOS');
+        expect(evals).toContain('25 passed, 8 skipped on Linux; 21 passed, 12 skipped on macOS');
     });
 
     it('notes-cli: fails where evals.json says, and nowhere else', async () => {
@@ -141,8 +141,8 @@ describe('agent skill: eval fixtures', () => {
         expect(status).toBe(0);
         expect(report.summary).toMatchObject(
             hasDevFull()
-                ? { pass: 25, fail: 0, warn: 0, skip: 4, error: 0 }
-                : { pass: 21, fail: 0, warn: 0, skip: 8, error: 0 }
+                ? { pass: 25, fail: 0, warn: 0, skip: 8, error: 0 }
+                : { pass: 21, fail: 0, warn: 0, skip: 12, error: 0 }
         );
     });
 

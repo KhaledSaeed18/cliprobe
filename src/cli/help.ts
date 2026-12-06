@@ -23,6 +23,11 @@ Checks:
                 if it exits 0 anyway, so the lost output looks like success,
                 crashes with a stack trace, or hangs. A careful program prints
                 the error and exits non-zero.
+  slow-pipe     Runs the command with stdout in a file, then in a pipe nobody
+                reads until it exits. Warns if the end of its output is lost,
+                as when a Node.js program calls process.exit() while output
+                is still waiting for the pipe. Skips output under 64 KiB,
+                which a pipe holds whole.
   color         Runs the command into a pipe, then under a terminal, then under
                 a terminal with NO_COLOR=1. Fails if color codes reach a pipe;
                 warns if color goes to a piped stderr or NO_COLOR is ignored.

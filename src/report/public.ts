@@ -9,6 +9,7 @@ import type { RestoreResult } from '../checks/restore.ts';
 import type { SigtermResult } from '../checks/sigterm.ts';
 import type { StartupResult } from '../checks/startup.ts';
 import type { StdinResult } from '../checks/stdin.ts';
+import type { SlowPipeResult } from '../checks/slow-pipe.ts';
 import type { WriteErrorResult } from '../checks/write-error.ts';
 import type { Result, Verdict } from '../core/types.ts';
 import type { Report } from './types.ts';
@@ -26,6 +27,7 @@ type Details<T extends Result> = Omit<T, keyof Result>;
 export interface DetailsByCheck {
     'closed-pipe': Details<ClosedPipeResult>;
     'write-error': Details<WriteErrorResult>;
+    'slow-pipe': Details<SlowPipeResult>;
     color: Details<ColorResult>;
     'pipe-escapes': Details<PipeEscapesResult>;
     stdin: Details<StdinResult>;

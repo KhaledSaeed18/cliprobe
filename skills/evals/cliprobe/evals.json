@@ -25,7 +25,7 @@
             "id": 2,
             "name": "confirm-fix",
             "prompt": "{fixtures}/notes-cli-fixed is my fixed version of the notes CLI. Does it pass cliprobe now, including Ctrl-C and weird file names?",
-            "expected_output": "Yes: with probes for watch and list {fixture}, no check fails or warns (25 passed, 4 skipped on Linux; 21 passed, 8 skipped on macOS). The skips are expected (ctrl-c and sigterm on list, which finishes at once; color and stdin on watch, which keeps running; on macOS, write-error, which needs /dev/full). No file is changed.",
+            "expected_output": "Yes: with probes for watch and list {fixture}, no check fails or warns (25 passed, 8 skipped on Linux; 21 passed, 12 skipped on macOS). The skips are expected (ctrl-c and sigterm on list, which finishes at once; color and stdin on watch, which keeps running; slow-pipe on every probe, as none prints 64 KiB; on macOS, write-error, which needs /dev/full). No file is changed.",
             "files": [],
             "expectations": [
                 "Ran cliprobe with probes for watch and for list {fixture}",
