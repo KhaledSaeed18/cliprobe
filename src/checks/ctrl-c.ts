@@ -94,7 +94,12 @@ export function judgeCtrlC(r: RunResult, bare = false): Judgement {
     };
 }
 
-export async function ctrlC(command: string, args: readonly string[]): Promise<CtrlCResult> {
+export async function ctrlC(
+    command: string,
+    args: readonly string[],
+    /** The --bare probe; without a config's program arguments, the one with no arguments. */
+    bare: boolean = args.length === 0
+): Promise<CtrlCResult> {
     // No PTY: under script(1) the program would get SIGHUP, not SIGINT. A terminal sends
     // Ctrl-C to its foreground process group, and the program leads its own group here.
     // stdin is a pipe left open and never written, as a terminal leaves it: some servers
@@ -109,7 +114,7 @@ export async function ctrlC(command: string, args: readonly string[]): Promise<C
     return {
         check: 'ctrl-c',
         invocation: [command, ...args],
-        ...judgeCtrlC(r, args.length === 0),
+        ...judgeCtrlC(r, bare),
         sentAfterMs: sent ?? null,
         exitedAfterMs: sent === undefined || r.timedOut ? null : r.durationMs - sent,
         exitCode: r.exitCode,
@@ -129,7 +134,7 @@ export const ctrlCCheck: Check = {
             // --version and --help finish at once; one line says so instead of two skips.
             const skip: CtrlCResult = {
                 check: 'ctrl-c',
-                invocation: [target.command],
+                invocation: [target.command, ...(target.programArgs ?? [])],
                 verdict: 'skip',
                 reason: 'needs a probe that keeps running, such as a watch or serve command (--probe), or --bare',
                 sentAfterMs: null,
@@ -143,7 +148,7 @@ export const ctrlCCheck: Check = {
         }
         const results: Result[] = [];
         // The defaults finish at once, so only the probes the user named are worth a signal.
-        for (const { args } of own) results.push(await ctrlC(target.command, args));
+        for (const { args, bare } of own) results.push(await ctrlC(target.command, args, bare));
         return results;
     },
 };

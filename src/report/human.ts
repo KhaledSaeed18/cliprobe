@@ -1,7 +1,7 @@
 import { shellJoin } from '../core/quote.ts';
 import { safe } from '../core/safe.ts';
 import type { Verdict } from '../core/types.ts';
-import { countVerdicts, summaryLine } from './summary.ts';
+import { countAccepted, countVerdicts, summaryLine } from './summary.ts';
 import type { RenderOptions, Report } from './types.ts';
 
 const COLORS: Record<Verdict, number> = {
@@ -72,8 +72,9 @@ export function formatHuman(
                 lines.push(`  ${paint(r.verdict)}  ${invocation.padEnd(width)}  ${safe(r.reason)}`);
             }
             if (r.evidence) lines.push(`${indent}${showEvidence(r.evidence)}`);
+            if (r.accepted) lines.push(`${indent}accepted: ${safe(r.accepted.reason)}`);
         }
     }
-    lines.push('', summaryLine(countVerdicts(results), strict));
+    lines.push('', summaryLine(countVerdicts(results), strict, countAccepted(results)));
     return lines.join('\n') + '\n';
 }

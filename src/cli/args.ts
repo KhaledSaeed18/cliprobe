@@ -1,8 +1,9 @@
 import { shellJoin, shellSplit } from '../core/quote.ts';
 import { MAX_TIMEOUT_MS } from '../core/run.ts';
 import { type Format, FORMAT_NAMES, isFormat } from '../report/index.ts';
+import { UsageError } from './usage.ts';
 
-export class UsageError extends Error {}
+export { UsageError };
 
 export interface Options {
     /** Output format; --json is shorthand for --format json. */
@@ -10,6 +11,10 @@ export interface Options {
     /** Write the --format report here; the human report still goes to stdout. */
     outputFile: string | undefined;
     timeout: number;
+    /** Whether --timeout was given, so it wins over a config file's. */
+    timeoutGiven: boolean;
+    /** A config file to read; without it, cliprobe.config.json when no command is given. */
+    config: string | undefined;
     /** Probe the command with no arguments, instead of --version and --help. */
     bare: boolean;
     help: boolean;
@@ -39,21 +44,27 @@ const OPTIONS: ReadonlySet<string> = new Set([
     '-v',
     '--version',
     '--timeout',
+    '--config',
     '--probe',
     '--check',
     '--skip',
 ]);
 /** Options whose value is a path, which ./ can make start with something other than -. */
-const PATH_OPTIONS: ReadonlySet<string> = new Set(['-o', '--output-file']);
+const PATH_OPTIONS: ReadonlySet<string> = new Set(['-o', '--output-file', '--config']);
 
 /** The option name in an argument such as --format=json. */
 const flagOf = (arg: string): string => arg.split('=')[0] ?? arg;
+
+/** How long a probe may run when neither --timeout nor a config file says. */
+export const DEFAULT_TIMEOUT_MS = 15000;
 
 export function parseArgs(argv: readonly string[]): Options {
     const opts: Options = {
         format: 'human',
         outputFile: undefined,
-        timeout: 15000,
+        timeout: DEFAULT_TIMEOUT_MS,
+        timeoutGiven: false,
+        config: undefined,
         bare: false,
         help: false,
         version: false,
@@ -90,6 +101,7 @@ export function parseArgs(argv: readonly string[]): Options {
         else if (a === '--bare') opts.bare = true;
         else if (a === '--strict') opts.strict = true;
         else if (/^(-o|--output-file)(=|$)/.test(a)) opts.outputFile = value('a file path');
+        else if (/^--config(=|$)/.test(a)) opts.config = value('a file path');
         else if (/^--format(=|$)/.test(a)) {
             const format = value(`a value (one of ${FORMAT_NAMES.join(', ')})`);
             if (!isFormat(format)) {
@@ -103,6 +115,7 @@ export function parseArgs(argv: readonly string[]): Options {
         else if (/^--timeout(=|$)/.test(a)) {
             const ms = value('a value');
             opts.timeout = Number(ms);
+            opts.timeoutGiven = true;
             // Number() keeps forms such as 1e3 working; the cap is what setTimeout takes.
             if (
                 !Number.isInteger(opts.timeout) ||
@@ -143,6 +156,11 @@ export function parseArgs(argv: readonly string[]): Options {
             [opts.command, ...opts.args] = argv.slice(i);
             break;
         }
+    }
+    if (opts.config !== undefined && opts.command !== undefined) {
+        throw new UsageError(
+            '--config names the command to probe, so give none on the command line'
+        );
     }
     if (opts.bare && opts.args.length) {
         throw new UsageError('--bare probes the command with no arguments, so give none after it');

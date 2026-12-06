@@ -81,6 +81,8 @@ export interface JsonResult {
     reason: string;
     evidence?: string;
     invocation: string[];
+    /** Set when the config file accepts this failure or warning. */
+    accepted?: { reason: string };
     /** The check's own fields; tests read them with their own types. */
     details: Record<string, unknown>;
 }

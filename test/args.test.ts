@@ -199,3 +199,29 @@ describe('option values that are another option', () => {
         expect(opts).toMatchObject({ outputFile: 'r.json', strict: true, format: 'json' });
     });
 });
+
+describe('parseArgs --config', () => {
+    it('takes a path, and is undefined without one', () => {
+        expect(parseArgs(['--config', 'ci/cliprobe.json']).config).toBe('ci/cliprobe.json');
+        expect(parseArgs(['--config=./-odd.json']).config).toBe('./-odd.json');
+        expect(parseArgs(['node']).config).toBeUndefined();
+    });
+
+    it('rejects a missing path, an option in its place, and a command next to it', () => {
+        expect(() => parseArgs(['--config'])).toThrow('--config needs a file path');
+        expect(() => parseArgs(['--config', '--strict'])).toThrow(
+            '--config needs a file path, got option "--strict"'
+        );
+        expect(() => parseArgs(['--config', '-odd.json'])).toThrow(
+            'use --config=-odd.json or ./-odd.json'
+        );
+        expect(() => parseArgs(['--config', 'c.json', '--', 'node'])).toThrow(
+            '--config names the command to probe, so give none on the command line'
+        );
+    });
+
+    it("records whether --timeout was given, so it can replace the file's", () => {
+        expect(parseArgs(['node'])).toMatchObject({ timeout: 15000, timeoutGiven: false });
+        expect(parseArgs(['--timeout', '15000', 'node']).timeoutGiven).toBe(true);
+    });
+});

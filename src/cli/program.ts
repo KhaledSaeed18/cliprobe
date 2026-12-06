@@ -3,12 +3,16 @@ import { collapseResults, createFixture, expandFixture, usesFixture } from '../c
 import { onInterrupt } from '../core/interrupt.ts';
 import { safe } from '../core/safe.ts';
 import { commandProblem } from '../core/which.ts';
-import type { Probe, Result, Target } from '../core/types.ts';
+import type { Result, Target } from '../core/types.ts';
 import { FORMATS, type Report } from '../report/index.ts';
 import { reportPathProblem, writeReportFile } from '../report/write.ts';
 import { VERSION } from '../version.ts';
-import { mainProbe, parseArgs, UsageError } from './args.ts';
+import { existsSync } from 'node:fs';
+import { parseArgs } from './args.ts';
+import { CONFIG_FILE, loadConfig } from './config.ts';
 import { HELP } from './help.ts';
+import { applyAccepts, describeAccept, type Plan, planFromArgs, planFromConfig } from './plan.ts';
+import { UsageError } from './usage.ts';
 
 /** Everything the CLI takes from the process, so tests can run it in-process. */
 export interface CliIO {
@@ -21,10 +25,13 @@ export interface CliIO {
 
 /**
  * 0 no failures, 1 a check failed (or, with `strict`, warned), 2 nothing could be
- * judged because something could not run.
+ * judged because something could not run. A failure or warning the config file
+ * accepts doesn't count.
  */
 export function exitCodeFor(results: readonly Result[], strict = false): number {
-    if (results.some((r) => r.verdict === 'fail' || (strict && r.verdict === 'warn'))) return 1;
+    const counts = (r: Result): boolean =>
+        !r.accepted && (r.verdict === 'fail' || (strict && r.verdict === 'warn'));
+    if (results.some(counts)) return 1;
     const judged = results.some((r) => r.verdict !== 'error' && r.verdict !== 'skip');
     if (!judged && results.some((r) => r.verdict === 'error')) return 2;
     return 0;
@@ -50,7 +57,24 @@ export async function run(argv: readonly string[], io: CliIO): Promise<number> {
         out(VERSION + '\n');
         return 0;
     }
-    const { checks, unknown } = selectChecks(opts.checks, opts.skip);
+    let plan: Plan | null;
+    try {
+        plan = planFromArgs(opts);
+        // With no command, the project's config file says what to probe.
+        const path = opts.config ?? (plan === null && existsSync(CONFIG_FILE) ? CONFIG_FILE : null);
+        if (path !== null) plan = planFromConfig(loadConfig(path), path, opts);
+    } catch (error) {
+        if (!(error instanceof UsageError)) throw error;
+        err(`cliprobe: ${safe(error.message)}\n`);
+        return 2;
+    }
+    if (plan === null) {
+        err(
+            `cliprobe: no command given, and no ${CONFIG_FILE} in this directory\nUsage: cliprobe [options] -- <command> [args...]\n`
+        );
+        return 2;
+    }
+    const { checks, unknown } = selectChecks(plan.checks, plan.skip);
     if (unknown.length) {
         const available = CHECKS.map((c) => c.name).join(', ');
         const quoted = unknown.map((n) => `"${n}"`).join(', ');
@@ -61,17 +85,13 @@ export async function run(argv: readonly string[], io: CliIO): Promise<number> {
         err('cliprobe: --skip leaves no check to run\n');
         return 2;
     }
-    if (!opts.command) {
-        err('cliprobe: no command given\nUsage: cliprobe [options] -- <command> [args...]\n');
-        return 2;
-    }
     if (io.platform === 'win32') {
         err('cliprobe: Windows is not supported yet (the closed-pipe check needs mkfifo).\n');
         return 2;
     }
 
     // Every check would only say it could not start the command, so say it once.
-    const problem = commandProblem(opts.command);
+    const problem = commandProblem(plan.command);
     if (problem !== undefined) {
         err(`cliprobe: ${safe(problem)}\n`);
         return 2;
@@ -86,24 +106,21 @@ export async function run(argv: readonly string[], io: CliIO): Promise<number> {
         return 2;
     }
 
-    const own = opts.bare || opts.args.length > 0;
-    const probes: Probe[] = [
-        ...mainProbe(opts).map((args) => ({ args, own })),
-        ...opts.probes.map((args) => ({ args, own: true })),
-    ];
+    const probes = plan.probes.map((p) => ({ ...p, args: [...plan.programArgs, ...p.args] }));
     const fixture = probes.some((p) => usesFixture(p.args)) ? createFixture() : undefined;
     // The hostile file names must not stay behind if cliprobe is interrupted.
     const unregister = fixture && onInterrupt(() => fixture.cleanup());
     const results: Result[] = [];
     try {
         const target: Target = {
-            command: opts.command,
+            command: plan.command,
+            ...(plan.programArgs.length ? { programArgs: plan.programArgs } : {}),
             probes: fixture
                 ? probes.map((p) => ({ ...p, args: expandFixture(p.args, fixture.dir) }))
                 : probes,
             ...(fixture ? { fixtureDir: fixture.dir } : {}),
         };
-        const ctx = { timeout: opts.timeout, longRunning: new Set<string>() };
+        const ctx = { timeout: plan.timeout, longRunning: new Set<string>() };
         for (const check of checks) {
             results.push(...(await check.run(target, ctx)));
         }
@@ -113,12 +130,13 @@ export async function run(argv: readonly string[], io: CliIO): Promise<number> {
     }
     // Report the placeholder, not a temporary path that no longer exists. Collapse
     // before formatting, so column widths fit the text that is shown.
+    const accepted = applyAccepts(fixture ? collapseResults(results, fixture) : results, plan);
     const report: Report = {
         version: VERSION,
-        command: opts.command,
+        command: plan.command,
         checks: checks.map((c) => c.name),
-        strict: opts.strict,
-        results: fixture ? collapseResults(results, fixture) : results,
+        strict: plan.strict,
+        results: accepted.results,
     };
     const { color } = io;
     if (opts.outputFile) {
@@ -137,5 +155,11 @@ export async function run(argv: readonly string[], io: CliIO): Promise<number> {
     } else {
         out(FORMATS[opts.format](report, { color }));
     }
-    return exitCodeFor(results, opts.strict);
+    // After the report, and on stderr, so it can't end up inside a JSON or XML one.
+    for (const stale of accepted.stale) {
+        err(
+            `cliprobe: ${safe(plan.configPath ?? CONFIG_FILE)} accepts ${safe(describeAccept(stale))}, which passed: remove it from "accept"\n`
+        );
+    }
+    return exitCodeFor(report.results, plan.strict);
 }

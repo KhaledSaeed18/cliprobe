@@ -143,7 +143,7 @@ export const controlCharsCheck: Check = {
             const own = target.probes.filter((p) => p.own);
             const invocations = own.length
                 ? own.map((p) => [target.command, ...p.args])
-                : [[target.command]];
+                : [[target.command, ...(target.programArgs ?? [])]];
             return invocations.map((invocation): ControlCharsResult => ({
                 check: 'control-chars',
                 invocation,
