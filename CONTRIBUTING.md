@@ -76,7 +76,7 @@ These rules decide whether a change can be merged. [AGENTS.md](AGENTS.md#product
 
 - **Evidence, never a score.** Every result is pass, fail, warn, skip, error or info, with the evidence that led to it.
 - **No false fails.** A new check, or a new way for an existing check to fail, starts as a warning. It may only fail after it has been calibrated against real tools and produced no false fails.
-- **A stable contract.** Within 1.x, a minor release never adds a fail. Check names, verdicts, options, config file keys and exit codes don't change, and the JSON report only gains fields.
+- **A stable contract.** Within 1.x, a minor release never adds a fail. Check names, verdicts, options, config file keys and exit codes don't change, and the JSON report and the API (`import { probe } from 'cliprobe'`) only gain fields and exports.
 - **Deterministic.** No timing races: a closed pipe is a FIFO closed before the program starts, Ctrl-C is a signal to the process group or a key typed into a pseudo-terminal with a fixed 80x24 window.
 - **Safe.** No shell, a detached process group that is killed on timeout, whatever a program leaves running killed when it exits, nothing left behind when cliprobe itself is stopped, a minimal environment and a temporary `HOME`. The only input cliprobe sends is Ctrl-C or SIGTERM, and only where a check needs it.
 - **Practise what we check.** Every piece of text that comes from the probed program is escaped before cliprobe prints it, in every output format.
