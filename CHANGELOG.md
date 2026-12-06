@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.10.0](https://github.com/KhaledSaeed18/cliprobe/compare/v1.9.0...v1.10.0) (2026-12-06)
+
+### Features
+
+* **api:** export probe() and the typed report as a library ([30fa2d8](https://github.com/KhaledSaeed18/cliprobe/commit/30fa2d8dd482c3629a75c62bccbc461c3ef77471))
+
 ## [1.9.0](https://github.com/KhaledSaeed18/cliprobe/compare/v1.8.1...v1.9.0) (2026-12-06)
 
 ### Features
