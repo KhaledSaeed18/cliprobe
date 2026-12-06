@@ -9,17 +9,17 @@
 <p><strong>Black-box tests any command-line program for terminal-edge bugs:</strong> the ones that only show up when output is piped, cut short, or read by a script or an AI agent.</p>
 
 <p>
-  <a href="https://www.npmjs.com/package/cliprobe"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/npm/cliprobe.svg?logo=npm&amp;mode=dark" /><img src="https://shieldcn.dev/npm/cliprobe.svg?logo=npm&amp;mode=light" alt="npm version" /></picture></a>
-  <a href="https://www.npmjs.com/package/cliprobe"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/npm/dw/cliprobe.svg?mode=dark" /><img src="https://shieldcn.dev/npm/dw/cliprobe.svg?mode=light" alt="npm downloads" /></picture></a>
-  <a href="https://github.com/KhaledSaeed18/cliprobe/actions/workflows/ci.yml"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/ci/KhaledSaeed18/cliprobe.svg?mode=dark" /><img src="https://shieldcn.dev/github/ci/KhaledSaeed18/cliprobe.svg?mode=light" alt="CI status" /></picture></a>
-  <a href="https://www.npmjs.com/package/cliprobe"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/npm/node/cliprobe.svg?mode=dark" /><img src="https://shieldcn.dev/npm/node/cliprobe.svg?mode=light" alt="Node.js version" /></picture></a>
-  <a href="https://github.com/KhaledSaeed18/cliprobe/blob/main/LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/npm/license/cliprobe.svg?variant=secondary&amp;mode=dark" /><img src="https://shieldcn.dev/npm/license/cliprobe.svg?variant=secondary&amp;mode=light" alt="License: MIT" /></picture></a>
+  <a href="https://www.npmjs.com/package/cliprobe"><img src="https://img.shields.io/npm/v/cliprobe?logo=npm" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/cliprobe"><img src="https://img.shields.io/npm/dw/cliprobe" alt="npm downloads" /></a>
+  <a href="https://github.com/KhaledSaeed18/cliprobe/actions/workflows/release.yml"><img src="https://img.shields.io/github/actions/workflow/status/KhaledSaeed18/cliprobe/release.yml?branch=main&amp;label=CI" alt="CI status" /></a>
+  <a href="https://www.npmjs.com/package/cliprobe"><img src="https://img.shields.io/node/v/cliprobe" alt="Node.js version" /></a>
+  <a href="https://github.com/KhaledSaeed18/cliprobe/blob/main/LICENSE"><img src="https://img.shields.io/npm/l/cliprobe" alt="License: MIT" /></a>
 </p>
 
 <p>
-  <a href="https://github.com/KhaledSaeed18/cliprobe/stargazers"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/stars/KhaledSaeed18/cliprobe.svg?variant=outline&amp;mode=dark" /><img src="https://shieldcn.dev/github/stars/KhaledSaeed18/cliprobe.svg?variant=outline&amp;mode=light" alt="GitHub stars" /></picture></a>
-  <a href="https://github.com/KhaledSaeed18/cliprobe/issues"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/issues/KhaledSaeed18/cliprobe.svg?variant=outline&amp;mode=dark" /><img src="https://shieldcn.dev/github/issues/KhaledSaeed18/cliprobe.svg?variant=outline&amp;mode=light" alt="GitHub issues" /></picture></a>
-  <a href="https://github.com/KhaledSaeed18/cliprobe/releases"><picture><source media="(prefers-color-scheme: dark)" srcset="https://shieldcn.dev/github/release/KhaledSaeed18/cliprobe.svg?variant=ghost&amp;mode=dark" /><img src="https://shieldcn.dev/github/release/KhaledSaeed18/cliprobe.svg?variant=ghost&amp;mode=light" alt="Latest release" /></picture></a>
+  <a href="https://github.com/KhaledSaeed18/cliprobe/stargazers"><img src="https://img.shields.io/github/stars/KhaledSaeed18/cliprobe?style=flat" alt="GitHub stars" /></a>
+  <a href="https://github.com/KhaledSaeed18/cliprobe/issues"><img src="https://img.shields.io/github/issues/KhaledSaeed18/cliprobe" alt="GitHub issues" /></a>
+  <a href="https://github.com/KhaledSaeed18/cliprobe/releases"><img src="https://img.shields.io/github/v/release/KhaledSaeed18/cliprobe" alt="Latest release" /></a>
 </p>
 
 </div>
