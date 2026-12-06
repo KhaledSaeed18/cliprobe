@@ -92,6 +92,7 @@ The other checks cover the rest of what goes wrong between a program and the thi
 
 - [Installation](#installation)
 - [Usage](#usage)
+- [Config file](#config-file)
 - [Exit codes](#exit-codes)
 - [In CI](#in-ci)
 - [JSON output](#json-output)
@@ -133,12 +134,14 @@ npx cliprobe -- ls {fixture}              # {fixture}: a directory of hostile fi
 npx cliprobe --bare -- htop               # the command alone: a REPL, a full-screen program, a server
 npx cliprobe --check startup,baseline -- node ./dist/cli.js   # info checks, only when named
 npx cliprobe --strict --skip restore -- node ./dist/cli.js server   # warnings fail too, except restore's
+npx cliprobe                              # no command: the run in cliprobe.config.json
 ```
 
 | Option                       | Meaning                                                                                                                                                                                                                                                                                      |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--bare`                     | Probe the command with no arguments instead of `--version` and `--help`, as a probe you wrote                                                                                                                                                                                                |
 | `--probe <args>`             | Also probe `<command> <args>`; repeat it for several. Split like a shell command line (quotes and backslashes, no variables or wildcards). The args after `<command>` aren't kept: with `-- node ./cli.js`, write `--probe "./cli.js watch"`                                                 |
+| `--config <path>`            | Read this [config file](#config-file) instead of `cliprobe.config.json`; give no command with it                                                                                                                                                                                             |
 | `--check <name>`             | Run only this check; repeat it or use commas for several                                                                                                                                                                                                                                     |
 | `--skip <name>`              | Leave this check out; repeat it or use commas for several                                                                                                                                                                                                                                    |
 | `--strict`                   | Exit 1 on a warning too, not only on a failure                                                                                                                                                                                                                                               |
@@ -153,13 +156,65 @@ An option's value follows it or comes after `=` (`--format=json`). A value that 
 
 A probe runs `<command>` with its own args, in place of the args after the command, not after them. So when the command is an interpreter, name the script in every probe: `npx cliprobe --probe "./dist/cli.js watch" -- node ./dist/cli.js` probes `node ./dist/cli.js` and `node ./dist/cli.js watch`, while `--probe watch` would run `node watch`. A probe that exits with a failure code and is skipped says so in its reason, with the error line from stderr as evidence, so a probe that never ran as intended doesn't pass for a quiet skip.
 
+## Config file
+
+A project can keep its run in `cliprobe.config.json`, so the command is the same on every machine and in CI:
+
+```json
+{
+  "command": "node ./dist/cli.js",
+  "probes": ["serve --port 0", "scan {fixture}"],
+  "strict": true,
+  "accept": [
+    {
+      "check": "ctrl-c",
+      "probe": "serve --port 0",
+      "reason": "exits 0 on Ctrl-C on purpose, as tsc --watch does"
+    }
+  ]
+}
+```
+
+```sh
+npx cliprobe    # with no command, reads cliprobe.config.json from the current directory
+```
+
+| Key                 | Meaning                                                                                                                                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `command`           | The program, required. Unlike on the command line, everything in it belongs to the program, so with `node ./dist/cli.js` the probes are `--version`, `--help` and each of `probes`, all after the script |
+| `probes`            | More invocations, each the arguments after the program, as `--probe`                                                                                                                                     |
+| `bare`              | `true` probes the program alone instead of `--version` and `--help`, as `--bare`                                                                                                                         |
+| `checks`, `skip`    | Arrays of check names, as `--check` and `--skip`                                                                                                                                                         |
+| `strict`, `timeout` | As `--strict` and `--timeout`                                                                                                                                                                            |
+| `accept`            | Failures and warnings the project knows about; see below                                                                                                                                                 |
+
+`command` and each probe are a string, split like a shell command line (quotes and backslashes, no variables or wildcards), or an array of arguments, taken as they are. The file is plain JSON, never code. A key cliprobe doesn't know is a usage error (exit `2`), so a typo can't silently drop a probe; `$schema` is allowed.
+
+Options on the command line add to the file: `--probe` and `--skip` join its lists, `--bare` and `--strict` switch on what it left off, and `--check` and `--timeout` replace its values. So `npx cliprobe --check closed-pipe` runs one check on the project's probes, and `--format` and `--output-file` work as usual. A command on the command line is a different run: `npx cliprobe -- ls` ignores the file. `--config <path>` reads another file; the program still runs in the current directory.
+
+### Accepted findings
+
+`accept` is for a failure or warning you have looked at and decided to live with, so that `--strict` (or a failing check) can gate everything else. Each entry names a `check`, a `reason`, and usually a `probe`, written as in `probes` (`"--help"` and `"--version"` name the default ones); without `probe` it covers every probe of that check.
+
+An accepted result is never hidden. It keeps its verdict in every report, with the reason under it, and only stops counting toward the exit code:
+
+```
+ctrl-c
+  WARN   node ./dist/cli.js serve --port 0  exited 0 after Ctrl-C, so a script cannot tell it was interrupted (130 is the convention)
+                                            accepted: exits 0 on Ctrl-C on purpose, as tsc --watch does
+```
+
+The summary line counts it too, as `(1 accepted in the config)`.
+
+In JSON the result gains `"accepted": { "reason": "..." }`; in JUnit it passes, with the verdict and the reason in its output. Only `FAIL` and `WARN` can be accepted. An entry that names an unknown check, or a probe that isn't part of the run, is a usage error. When an accepted finding stops occurring, because the bug was fixed, cliprobe says so on stderr, so the entry can be removed.
+
 ## Exit codes
 
-| Code | Meaning                                                                                                       |
-| ---- | ------------------------------------------------------------------------------------------------------------- |
-| `0`  | No check failed                                                                                               |
-| `1`  | A check failed, or warned with `--strict`                                                                     |
-| `2`  | Usage error, the command could not run, or the report could not be written (to stdout or the `--output-file`) |
+| Code | Meaning                                                                                                                                             |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`  | No check failed                                                                                                                                     |
+| `1`  | A check failed, or warned with `--strict`, and the [config file](#accepted-findings) doesn't accept it                                              |
+| `2`  | Usage error (a mistake in the config file is one), the command could not run, or the report could not be written (to stdout or the `--output-file`) |
 
 Any non-zero exit fails a CI step, so cliprobe works as a gate.
 
@@ -174,6 +229,12 @@ A failed check exits 1, so the step fails. Warnings don't fail it unless you add
   run: npx --yes cliprobe@1 --format markdown --output-file "$GITHUB_STEP_SUMMARY" -- node ./dist/cli.js
 ```
 
+With a [config file](#config-file) in the repository, the step needs no probes of its own; ask for 1.8 or later, the first version that reads it:
+
+```yaml
+- run: npx --yes "cliprobe@^1.8" --format markdown --output-file "$GITHUB_STEP_SUMMARY"
+```
+
 For CI systems that read test results, write JUnit XML instead and keep it even when the step fails:
 
 ```yaml
@@ -185,7 +246,7 @@ For CI systems that read test results, write JUnit XML instead and keep it even 
     path: reports/cliprobe.xml
 ```
 
-In JUnit, each check is a test suite and each probe a test case: `FAIL` is a failure, could-not-run an error, `SKIP` skipped; `WARN`, `INFO` and `PASS` pass, with the verdict and reason in the case's output.
+In JUnit, each check is a test suite and each probe a test case: `FAIL` is a failure, could-not-run an error, `SKIP` skipped; `WARN`, `INFO`, `PASS` and an [accepted](#accepted-findings) `FAIL` or `WARN` pass, with the verdict and reason in the case's output.
 
 ## JSON output
 
@@ -219,14 +280,14 @@ In JUnit, each check is a test suite and each probe a test case: `FAIL` is a fai
 }
 ```
 
-`strict` says whether `--strict` was given (added in 1.1). Every result has the same five fields: `check`, `invocation` (the command and arguments that ran), `verdict` (`pass`, `fail`, `warn`, `skip`, `error` for could-not-run, or `info`), `reason` (a sentence for a person) and `details`, plus `evidence` when there is a line to quote. `details` holds the check's own measurements, such as exit codes, timings, the terminal modes left on or the processes left running; the schema describes each check's. Text from the program under test is escaped: control characters, line separators and bidi overrides appear as `\u` escapes, so the report can't drive a terminal when printed. The human report shows them as `\x1b`-style escapes and doubles a backslash the program printed, so `\\x1b` is text and `\x1b` a real escape character; it cuts evidence longer than 200 characters, which the JSON has in full.
+`strict` says whether `--strict` was given (added in 1.1). Every result has the same five fields: `check`, `invocation` (the command and arguments that ran), `verdict` (`pass`, `fail`, `warn`, `skip`, `error` for could-not-run, or `info`), `reason` (a sentence for a person) and `details`, plus `evidence` when there is a line to quote and, since 1.8, `accepted` (an object with the `reason`) when the [config file accepts](#accepted-findings) the result; `summary` counts verdicts as before. `details` holds the check's own measurements, such as exit codes, timings, the terminal modes left on or the processes left running; the schema describes each check's. Text from the program under test is escaped: control characters, line separators and bidi overrides appear as `\u` escapes, so the report can't drive a terminal when printed. The human report shows them as `\x1b`-style escapes and doubles a backslash the program printed, so `\\x1b` is text and `\x1b` a real escape character; it cuts evidence longer than 200 characters, which the JSON has in full.
 
 ## Stability
 
 From 1.0, cliprobe follows semantic versioning, and these hold for every 1.x release:
 
 - **No new failures.** A minor release never makes a passing or warning program fail. New checks, and new things an existing check notices, only warn until the next major release. So `cliprobe@1` in CI turns red only when your program changes.
-- **Names and exit codes.** Check names, verdicts, options and exit codes stay as they are.
+- **Names and exit codes.** Check names, verdicts, options, config file keys and exit codes stay as they are.
 - **`--strict` opts out of the first promise.** It fails on warnings, so a new warning in a minor release can fail your build. Pin an exact version (`cliprobe@1.7.0`) if that matters, or `--skip` the check.
 - **JSON.** `schemaVersion` stays `1`. Fields are only added, never removed, renamed or given a new type.
 - **Not covered.** The wording of `reason` and `evidence`, and the human and Markdown output, are for people and may change. Match on `check` and `verdict`, not on text.
@@ -472,7 +533,7 @@ cliprobe executes the program you name, so only probe programs you trust. It lim
 
 - **No shell.** The target runs in your current directory, started directly.
 - **A minimal environment.** A temporary `HOME` and no tokens from your shell; see [the probe's environment](#the-probes-environment).
-- **Only your arguments.** cliprobe passes the arguments you give, after the command or with `--probe`, or `--version` and `--help`, or none with `--bare`. Only the baseline check, when you name it, adds an unknown flag.
+- **Only your arguments.** cliprobe passes the arguments you give, after the command or with `--probe`, or `--version` and `--help`, or none with `--bare`. With no command, they come from `cliprobe.config.json` in the current directory, which is data, never code. Only the baseline check, when you name it, adds an unknown flag.
 - **No input.** stdin is closed (`/dev/null`); the stdin, ctrl-c and sigterm checks use a pipe that they never write to. The only input cliprobe ever sends is Ctrl-C, from the ctrl-c and restore checks, and SIGTERM, from the sigterm check, to probes you write.
 - **Nothing left running.** It kills each run's whole process group on timeout, including under a pseudo-terminal. When a program exits, it kills whatever the program left running, in its group or started in another one, in every check.
 - **Clean when interrupted.** If cliprobe itself is stopped by Ctrl-C, SIGTERM or SIGHUP, it first kills the probe it is running and removes its temporary directories and any half-written report file, then exits by the same signal (130, 143 or 129).
@@ -506,6 +567,8 @@ The runs under a terminal are color's second and third, restore's, and control-c
 **My program works when I run it, so why does a check fail?** cliprobe sets up conditions that are rare by hand: stdout closed before the program starts, a full disk, output into a pipe, stdin that nobody writes to, a minimal environment. Reproduce the failure the way the check's section shows, for example `my-cli --help | head -n 1` for closed-pipe or `my-cli --help | cat -v` for color, and read the evidence in `--json`. If you still believe the verdict is wrong, [open a wrong verdict issue](https://github.com/KhaledSaeed18/cliprobe/issues/new?template=wrong_verdict.yml).
 
 **Why does my program behave differently under cliprobe?** It runs without your shell's variables or your home directory, with `TERM=dumb` and `CI=1` in most checks: [the probe's environment](#the-probes-environment) lists every variable. A program that needs a token or a config file from your home directory sees neither, as on a fresh CI runner.
+
+**How do I stop repeating the probes in every command?** Put them in a [config file](#config-file): `cliprobe.config.json` holds the command, the probes and any findings you accept, and `npx cliprobe` runs it.
 
 **Does a pass mean my CLI has no terminal bugs?** No. Each check tests one behavior, on the probes that ran; a subcommand that wasn't probed wasn't checked. cliprobe reports evidence, not a score, so add a `--probe` for each command your users pipe or interrupt.
 
