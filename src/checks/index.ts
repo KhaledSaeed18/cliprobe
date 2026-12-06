@@ -11,6 +11,23 @@ import { startupCheck } from './startup.ts';
 import { stdinCheckDefinition } from './stdin.ts';
 import { writeErrorCheck } from './write-error.ts';
 
+/** The name of every check, in the order they run and are reported. */
+export const CHECK_NAMES = [
+    'closed-pipe',
+    'write-error',
+    'color',
+    'pipe-escapes',
+    'stdin',
+    'ctrl-c',
+    'sigterm',
+    'restore',
+    'control-chars',
+    'startup',
+    'baseline',
+] as const;
+
+export type CheckName = (typeof CHECK_NAMES)[number];
+
 /** Every check, in the order they run and are reported. */
 export const CHECKS: readonly Check[] = [
     closedPipeCheck,

@@ -1,11 +1,45 @@
 import { CHECKS } from '../checks/index.ts';
 import { shellJoin } from '../core/quote.ts';
 import type { Probe, Result } from '../core/types.ts';
-import { DEFAULT_TIMEOUT_MS, mainProbe, type Options } from './args.ts';
 import type { Accept, Config } from './config.ts';
-import { UsageError } from './usage.ts';
+import { UsageError } from './errors.ts';
 
-/** One run of cliprobe, settled from the command line and, when it is used, the config file. */
+/** How long a probe may run when neither --timeout nor a config says. */
+export const DEFAULT_TIMEOUT_MS = 15000;
+
+/** The arguments given after the command, the empty --bare probe, or the default --version and --help. */
+export function mainProbe(opts: { bare: boolean; args: readonly string[] }): string[][] {
+    if (opts.bare) return [[]];
+    return opts.args.length ? [[...opts.args]] : [['--version'], ['--help']];
+}
+
+/** What the command line gives a run: every field of the parsed options a plan reads. */
+export interface PlanOptions {
+    command: string | undefined;
+    args: string[];
+    bare: boolean;
+    probes: string[][];
+    checks: string[];
+    skip: string[];
+    strict: boolean;
+    timeout: number;
+    timeoutGiven: boolean;
+}
+
+/** No command line at all: what probe() passes, so the config alone decides. */
+export const NO_OPTIONS: PlanOptions = {
+    command: undefined,
+    args: [],
+    bare: false,
+    probes: [],
+    checks: [],
+    skip: [],
+    strict: false,
+    timeout: DEFAULT_TIMEOUT_MS,
+    timeoutGiven: false,
+};
+
+/** One run of cliprobe, settled from the command line, a config file, or the options of probe(). */
 export interface Plan {
     command: string;
     /** Arguments that belong to the program and start every probe; from a config's `command`. */
@@ -28,7 +62,7 @@ const shown = (args: readonly string[]): string =>
     args.length ? `"${shellJoin(args)}"` : 'the bare command';
 
 /** The plan for a command given on the command line; null when there is none. */
-export function planFromArgs(opts: Options): Plan | null {
+export function planFromArgs(opts: PlanOptions): Plan | null {
     if (opts.command === undefined) return null;
     const own = opts.bare || opts.args.length > 0;
     return {
@@ -51,17 +85,24 @@ export function planFromArgs(opts: Options): Plan | null {
  * join the file's, --bare and --strict switch on what the file left off, and
  * --check and --timeout replace the file's.
  */
-export function planFromConfig(config: Config, path: string, opts: Options): Plan {
+export function planFromConfig(
+    config: Config,
+    path: string,
+    opts: PlanOptions = NO_OPTIONS
+): Plan {
     const bad = (message: string): UsageError => new UsageError(`${path}: ${message}`);
     const [command = '', ...programArgs] = config.command;
     const bare = opts.bare || config.bare;
-    const main = mainProbe({ bare, args: [] });
+    const main = bare || config.defaultProbes ? mainProbe({ bare, args: [] }) : [];
     const probes: Probe[] = main.map((args) => ({ args, own: bare, ...(bare ? { bare } : {}) }));
     for (const args of [...config.probes, ...opts.probes]) {
         if (probes.some((p) => same(p.args, args))) {
             throw bad(`the probe ${shown(args)} is given twice, or already runs`);
         }
         probes.push({ args, own: true });
+    }
+    if (probes.length === 0) {
+        throw bad('nothing to probe: "defaultProbes" is false and "probes" is empty');
     }
     const known = new Set(CHECKS.map((c) => c.name));
     for (const { check, probe } of config.accept) {

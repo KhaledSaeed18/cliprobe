@@ -1,6 +1,9 @@
 /** `info` is the only verdict of an info check: a measurement or observation, never a failure. */
 export type Verdict = 'pass' | 'fail' | 'warn' | 'skip' | 'error' | 'info';
 
+/** A signal's name, such as "SIGINT": a plain string, so the published types need no @types/node. */
+export type SignalName = string;
+
 /** One check's outcome for one invocation, with the evidence that led to it. */
 export interface Result {
     check: string;

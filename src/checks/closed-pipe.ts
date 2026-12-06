@@ -6,13 +6,13 @@ import {
     stillRunning,
 } from '../core/long-running.ts';
 import { run, type RunResult } from '../core/run.ts';
-import type { Check, Context, Judgement, Result } from '../core/types.ts';
+import type { Check, Context, Judgement, Result, SignalName } from '../core/types.ts';
 
 export interface ClosedPipeResult extends Result {
-    baseline: { exitCode: number | null; signal: NodeJS.Signals | null; stdoutBytes: number };
+    baseline: { exitCode: number | null; signal: SignalName | null; stdoutBytes: number };
     closed: {
         exitCode: number | null;
-        signal: NodeJS.Signals | null;
+        signal: SignalName | null;
         timedOut: boolean;
         stderr: string;
     };

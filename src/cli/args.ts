@@ -1,7 +1,8 @@
 import { shellJoin, shellSplit } from '../core/quote.ts';
 import { MAX_TIMEOUT_MS } from '../core/run.ts';
 import { type Format, FORMAT_NAMES, isFormat } from '../report/index.ts';
-import { UsageError } from './usage.ts';
+import { UsageError } from '../plan/errors.ts';
+import { DEFAULT_TIMEOUT_MS, mainProbe } from '../plan/plan.ts';
 
 export { UsageError };
 
@@ -54,9 +55,6 @@ const PATH_OPTIONS: ReadonlySet<string> = new Set(['-o', '--output-file', '--con
 
 /** The option name in an argument such as --format=json. */
 const flagOf = (arg: string): string => arg.split('=')[0] ?? arg;
-
-/** How long a probe may run when neither --timeout nor a config file says. */
-export const DEFAULT_TIMEOUT_MS = 15000;
 
 export function parseArgs(argv: readonly string[]): Options {
     const opts: Options = {
@@ -176,8 +174,4 @@ export function parseArgs(argv: readonly string[]): Options {
     return opts;
 }
 
-/** The arguments given after the command, the empty --bare probe, or the default --version and --help. */
-export function mainProbe(opts: Pick<Options, 'bare' | 'args'>): string[][] {
-    if (opts.bare) return [[]];
-    return opts.args.length ? [opts.args] : [['--version'], ['--help']];
-}
+export { DEFAULT_TIMEOUT_MS, mainProbe };

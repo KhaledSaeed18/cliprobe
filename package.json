@@ -11,9 +11,14 @@
         "schema.json"
     ],
     "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        },
         "./schema.json": "./schema.json",
         "./package.json": "./package.json"
     },
+    "types": "./dist/index.d.ts",
     "scripts": {
         "build": "tsdown",
         "dev": "node src/cli/main.ts",
@@ -51,7 +56,10 @@
         "stdin",
         "hang",
         "cursor",
-        "tui"
+        "tui",
+        "api",
+        "vitest",
+        "jest"
     ],
     "author": {
         "name": "Khaled Saeed",

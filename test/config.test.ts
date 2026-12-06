@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { XMLParser } from 'fast-xml-parser';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parseArgs } from '../src/cli/args.ts';
-import { CONFIG_FILE, parseConfig } from '../src/cli/config.ts';
-import { applyAccepts, planFromArgs, planFromConfig } from '../src/cli/plan.ts';
+import { CONFIG_FILE, parseConfig } from '../src/plan/config.ts';
+import { applyAccepts, planFromArgs, planFromConfig } from '../src/plan/plan.ts';
 import { exitCodeFor } from '../src/cli/program.ts';
 import type { Result, Verdict } from '../src/core/types.ts';
 import { FORMATS, type Report as RenderReport } from '../src/report/index.ts';
@@ -33,6 +33,7 @@ describe('parseConfig', () => {
             command: 'node "./my cli.js"',
             probes: ['serve --port 0', ['scan', 'a b']],
             bare: false,
+            defaultProbes: false,
             checks: ['ctrl-c'],
             skip: ['restore'],
             strict: true,
@@ -49,6 +50,7 @@ describe('parseConfig', () => {
                 ['scan', 'a b'],
             ],
             bare: false,
+            defaultProbes: false,
             checks: ['ctrl-c'],
             skip: ['restore'],
             strict: true,
@@ -65,6 +67,7 @@ describe('parseConfig', () => {
             command: ['tool'],
             probes: [],
             bare: false,
+            defaultProbes: true,
             checks: [],
             skip: [],
             strict: false,
@@ -86,6 +89,7 @@ describe('parseConfig', () => {
         [{ command: 'tool', probes: [''] }, /"probes\[0\]" is empty; use "bare": true/],
         [{ command: 'tool', probes: [7] }, /"probes\[0\]" must be a string/],
         [{ command: 'tool', bare: 'yes' }, /"bare" must be true or false/],
+        [{ command: 'tool', defaultProbes: 0 }, /"defaultProbes" must be true or false/],
         [{ command: 'tool', checks: 'color' }, /"checks" must be an array of check names/],
         [{ command: 'tool', timeout: 0 }, /"timeout" must be a whole number/],
         [{ command: 'tool', timeout: '5' }, /"timeout" must be a whole number/],
@@ -128,6 +132,21 @@ describe('planFromConfig', () => {
         const bare = [{ args: [], own: true, bare: true }];
         expect(plan({ command: 'tool', bare: true }).probes).toEqual(bare);
         expect(plan({ command: 'tool' }, ['--bare']).probes).toEqual(bare);
+    });
+
+    it('leaves out --version and --help when defaultProbes is false', () => {
+        const only = plan({ command: 'tool', probes: ['serve'], defaultProbes: false });
+        expect(only.probes).toEqual([{ args: ['serve'], own: true }]);
+        // --bare still probes the program alone, and --probe can supply the only probe.
+        expect(plan({ command: 'tool', defaultProbes: false, bare: true }).probes).toEqual([
+            { args: [], own: true, bare: true },
+        ]);
+        expect(plan({ command: 'tool', defaultProbes: false }, ['--probe', 'x']).probes).toEqual([
+            { args: ['x'], own: true },
+        ]);
+        expect(() => plan({ command: 'tool', defaultProbes: false })).toThrow(
+            /nothing to probe: "defaultProbes" is false and "probes" is empty/
+        );
     });
 
     it('lets the command line add probes and skips, and replace checks and the timeout', () => {

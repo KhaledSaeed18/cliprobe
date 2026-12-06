@@ -1,6 +1,6 @@
 import { crashEvidence, noteFailedExit, TRACE_RE } from '../core/evidence.ts';
 import { run, type RunResult } from '../core/run.ts';
-import type { Check, Judgement, Result } from '../core/types.ts';
+import type { Check, Judgement, Result, SignalName } from '../core/types.ts';
 import { describeLeftovers } from './sigterm.ts';
 
 /** How long the program runs before Ctrl-C. */
@@ -22,7 +22,7 @@ export interface CtrlCResult extends Result {
     /** Milliseconds from SIGINT to exit; null if it was not sent. */
     exitedAfterMs: number | null;
     exitCode: number | null;
-    signal: NodeJS.Signals | null;
+    signal: SignalName | null;
     /** Command lines of the processes it left running after it exited, in its group or started by it. */
     leftRunning: string[];
     /** The end of what it printed to stderr after SIGINT. */
