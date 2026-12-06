@@ -80,7 +80,7 @@ jobs:
       - name: Tests that read the docs
         run: pnpm vitest run test/community.test.ts
       - name: cliprobe passes its own check
-        run: node dist/cli.js -- node dist/cli.js --help
+        run: node dist/cli.js --format github -- node dist/cli.js --help
 
   test:
     name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
