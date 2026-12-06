@@ -28,6 +28,7 @@
 
 - [ ] `src/cli/help.ts`: the check list, options and descriptions
 - [ ] `schema.json`: new `details` fields, or a new check's name and `details.<check>` entry
+- [ ] `src/index.ts`: a new option, config key or check reaches the API's types, and the README's "In your test suite"
 - [ ] `README.md`: usage, options, the number of checks, check sections and verdict tables, "In CI", "Fixing a failure", "Safety"
 - [ ] `skills/cliprobe/`: the agent skill, for a new or renamed check or option
 - [ ] `AGENTS.md` and `CONTRIBUTING.md`: layout, commands, rules or workflow

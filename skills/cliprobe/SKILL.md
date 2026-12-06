@@ -91,6 +91,8 @@ A failed check exits 1, so the step fails. Pin the major version and include the
 
 If the project has, or wants, a `cliprobe.config.json` (cliprobe 1.8 or later), the command, probes and strictness live there and the step is just `npx --yes "cliprobe@^1.8"` plus the format options. In the file, `"command": "node ./dist/cli.js"` is the whole program, so `"probes": ["watch", "list {fixture}"]` don't repeat the script. Its `"accept"` list (`check`, `probe`, `reason`) lets a known failure or warning stay in the report without failing the build; add an entry only when the user decides to accept that finding, never to make a run pass.
 
+To keep the checks in the project's own test suite (cliprobe 1.10 or later, as a dev dependency), use the library: `import { failing, formatReport, probe } from 'cliprobe'`, then `const report = await probe('node ./dist/cli.js', { probes: ['watch', 'list {fixture}'] })` and assert that `failing(report)` is empty, with `formatReport(report)` as the failure message. The options are the config file's keys, and the report is the same object as `--json`. Give the test a timeout of a minute or two, and don't run several `probe()` calls at once.
+
 ## 6. Troubleshooting
 
 - **Exit `2` and no report:** the command can't run, or the arguments to cliprobe are wrong. The message says which: not found (check the path after `--`; a relative path needs `./`), a directory, not executable (`chmod +x`), or a missing `#!` interpreter. An `--output-file` path that can't be written (a directory, a folder without write permission) also stops it up front.
