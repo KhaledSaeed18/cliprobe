@@ -88,7 +88,7 @@ These rules decide whether a change can be merged. [AGENTS.md](AGENTS.md#product
 3. Update everything the change touches in the same branch: `src/cli/help.ts`, `schema.json`, the README sections, the agent skill, `AGENTS.md`, the issue forms' check list, and this file. The [pull request template](.github/pull_request_template.md) has the full checklist.
 4. Run `pnpm check`.
 
-The test suite only runs cliprobe's own fixtures and standard system tools. To try cliprobe on third-party CLIs, run them in a disposable Docker container with networking turned off (`docker run --network none ...`), never on the host.
+The test suite only runs cliprobe's own fixtures and standard system tools. To try cliprobe on third-party CLIs, run them in a disposable Docker container with networking turned off (`docker run --network none ...`), never on the host. The census in [`census/`](census/README.md) does this for the 100 most-downloaded npm commands: `node census/run.mjs` runs them all, and a check is calibrated against its results before it may fail.
 
 ## Adding a check
 
