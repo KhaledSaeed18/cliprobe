@@ -102,7 +102,7 @@ describe('parseArgs --format', () => {
 
     it('rejects an unknown or missing format, naming the valid ones', () => {
         expect(() => parseArgs(['--format', 'xml', 'node'])).toThrow(
-            /one of human, json, markdown, junit, got "xml"/
+            /one of human, json, markdown, junit, github, got "xml"/
         );
         expect(() => parseArgs(['--format'])).toThrow(UsageError);
     });
@@ -157,7 +157,7 @@ describe('option values that are another option', () => {
             ],
             [
                 ['--format', '--json', 'node'],
-                /^--format needs a value \(one of human, json, markdown, junit\), got option "--json"/,
+                /^--format needs a value \(one of human, json, markdown, junit, github\), got option "--json"/,
             ],
             [['--timeout', '--strict', 'node'], /^--timeout needs a value, got option "--strict"/],
             [['--check', '--strict', 'node'], /^--check needs a check name, got option "--strict"/],
@@ -184,7 +184,7 @@ describe('option values that are another option', () => {
         expect(() => parseArgs(['--timeout'])).toThrow(/^--timeout needs a value$/);
         expect(() => parseArgs(['--timeout='])).toThrow(/^--timeout needs a value$/);
         expect(() => parseArgs(['--format'])).toThrow(
-            /^--format needs a value \(one of human, json, markdown, junit\)$/
+            /^--format needs a value \(one of human, json, markdown, junit, github\)$/
         );
         expect(() => parseArgs(['-o='])).toThrow(/^-o needs a file path$/);
     });

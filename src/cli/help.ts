@@ -84,7 +84,9 @@ Options:
   --skip <name>      Leave this check out; repeat it or use commas for several
   --strict           Exit 1 on a warning too, not only on a failure
   --format <name>    Output format: human (default), json, markdown (a CI job
-                     summary or PR comment) or junit (XML for CI test reports)
+                     summary or PR comment), junit (XML for CI test reports)
+                     or github (the human report, then an annotation for each
+                     failure and warning, for a GitHub Actions step)
   --json             Same as --format json
   -o, --output-file <path>
                      Write the --format report to a file (replaced atomically,
