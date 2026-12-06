@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.9.0](https://github.com/KhaledSaeed18/cliprobe/compare/v1.8.1...v1.9.0) (2026-12-06)
+
+### Features
+
+* **report:** add --format github for annotations in GitHub Actions ([b524c71](https://github.com/KhaledSaeed18/cliprobe/commit/b524c7111cb8c0a693780ac71cb21625d427b994))
+
 ## [1.8.1](https://github.com/KhaledSaeed18/cliprobe/compare/v1.8.0...v1.8.1) (2026-12-06)
 
 ## [1.8.0](https://github.com/KhaledSaeed18/cliprobe/compare/v1.7.1...v1.8.0) (2026-12-06)
