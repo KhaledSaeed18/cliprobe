@@ -35,7 +35,7 @@ For anything larger than a small fix, open an issue first. The [stability promis
 A false fail breaks someone's build for no reason, and a false pass hides a real bug. To make one reproducible:
 
 1. Run the check alone, with the JSON report: `npx cliprobe@latest --check <name> --format json -- <command> [args...]`.
-2. Reproduce the behavior by hand where you can, for example `<command> --help | head -n 1` for closed-pipe, `<command> --help > /dev/full; echo $?` for write-error (on Linux), or `<command> --help | cat -v` for color and pipe-escapes.
+2. Reproduce the behavior by hand where you can, for example `<command> --help | head -n 1` for closed-pipe, `<command> --help > /dev/full; echo $?` for write-error (on Linux), `<command> <args> | (sleep 1; wc -c)` against `<command> <args> > out; wc -c out` for slow-pipe, or `<command> --help | cat -v` for color and pipe-escapes.
 3. Give the exact program and version you probed, your OS, and your Node.js version.
 
 Run programs you don't trust inside a disposable container, not on your own machine: cliprobe executes the program it probes.
