@@ -12,6 +12,16 @@ process.stdout.on('error', (error) => {
 });
 ```
 
+**slow-pipe:** don't call `process.exit()` while output may still be on its way to a pipe. Set the exit code and let the program end, or exit from the last write's callback:
+
+```js
+process.stdout.write(output);
+process.exitCode = 1; // instead of process.exit(1)
+
+// or, when the program must stop here:
+process.stdout.write(output, () => process.exit(1));
+```
+
 The same handler catches writes made with `console.log`, which otherwise drops a failed write silently and lets the program exit 0.
 
 **color:** decide once, from the stream you write to:
