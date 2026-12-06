@@ -1,5 +1,7 @@
 # Changelog
 
+## [1.8.1](https://github.com/KhaledSaeed18/cliprobe/compare/v1.8.0...v1.8.1) (2026-12-06)
+
 ## [1.8.0](https://github.com/KhaledSaeed18/cliprobe/compare/v1.7.1...v1.8.0) (2026-12-06)
 
 ### Features
