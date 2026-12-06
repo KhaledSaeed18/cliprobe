@@ -2,22 +2,23 @@
 
 `cliprobe --json -- <command>` (the same as `--format json`) prints one JSON document on stdout. It is described by a JSON Schema that ships in the package as `cliprobe/schema.json` ([view it](https://unpkg.com/cliprobe@1/schema.json)). Within 1.x, fields are only added, never removed, renamed or retyped.
 
-| Field           | Contents                                                                                                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------- |
-| `tool`          | Always `"cliprobe"`                                                                                        |
-| `schemaVersion` | Always `1` in 1.x                                                                                          |
-| `version`       | The cliprobe version that wrote the report                                                                 |
-| `command`       | The command after `--`                                                                                     |
-| `checks[]`      | The checks that ran, in order                                                                              |
-| `strict`        | Whether `--strict` was given                                                                               |
-| `summary`       | A count per verdict: `pass`, `fail`, `warn`, `skip`, `error`, `info`                                       |
-| `results[]`     | One per check and probe                                                                                    |
-| `.check`        | The check's name                                                                                           |
-| `.invocation[]` | The command and arguments that ran, `{fixture}` included as written                                        |
-| `.verdict`      | `pass`, `fail`, `warn`, `skip`, `error` (could not run) or `info`                                          |
-| `.reason`       | A sentence for a person; its wording may change between releases                                           |
-| `.evidence`     | The line that proves it, when there is one, for example the EPIPE error and the first frame in the program |
-| `.details`      | The check's own measurements: exit codes, timings, terminal modes left on, processes left running          |
+| Field           | Contents                                                                                                                                                          |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tool`          | Always `"cliprobe"`                                                                                                                                               |
+| `schemaVersion` | Always `1` in 1.x                                                                                                                                                 |
+| `version`       | The cliprobe version that wrote the report                                                                                                                        |
+| `command`       | The command after `--`                                                                                                                                            |
+| `checks[]`      | The checks that ran, in order                                                                                                                                     |
+| `strict`        | Whether `--strict` was given                                                                                                                                      |
+| `summary`       | A count per verdict: `pass`, `fail`, `warn`, `skip`, `error`, `info`                                                                                              |
+| `results[]`     | One per check and probe                                                                                                                                           |
+| `.check`        | The check's name                                                                                                                                                  |
+| `.invocation[]` | The command and arguments that ran, `{fixture}` included as written                                                                                               |
+| `.verdict`      | `pass`, `fail`, `warn`, `skip`, `error` (could not run) or `info`                                                                                                 |
+| `.reason`       | A sentence for a person; its wording may change between releases                                                                                                  |
+| `.evidence`     | The line that proves it, when there is one, for example the EPIPE error and the first frame in the program                                                        |
+| `.accepted`     | Only when the project's config file accepts this `fail` or `warn` (1.8 or later): `{ "reason": "..." }`. It keeps its verdict but no longer changes the exit code |
+| `.details`      | The check's own measurements: exit codes, timings, terminal modes left on, processes left running                                                                 |
 
 Text from the program is escaped in the JSON text: control characters, line separators and bidi overrides appear as `\u` escapes. Parsing the JSON turns them back into the real characters, so escape `evidence` and `invocation` again before printing them to a terminal (`JSON.stringify` does). Match on `check` and `verdict`, never on `reason` text.
 
