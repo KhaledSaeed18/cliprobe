@@ -19,6 +19,7 @@ body:
       options:
         - closed-pipe
         - write-error
+        - slow-pipe
         - color
         - pipe-escapes
         - stdin

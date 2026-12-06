@@ -7,6 +7,7 @@ import { ctrlCCheck } from './ctrl-c.ts';
 import { pipeEscapesCheck } from './pipe-escapes.ts';
 import { restoreCheck } from './restore.ts';
 import { sigtermCheck } from './sigterm.ts';
+import { slowPipeCheck } from './slow-pipe.ts';
 import { startupCheck } from './startup.ts';
 import { stdinCheckDefinition } from './stdin.ts';
 import { writeErrorCheck } from './write-error.ts';
@@ -15,6 +16,7 @@ import { writeErrorCheck } from './write-error.ts';
 export const CHECK_NAMES = [
     'closed-pipe',
     'write-error',
+    'slow-pipe',
     'color',
     'pipe-escapes',
     'stdin',
@@ -32,6 +34,7 @@ export type CheckName = (typeof CHECK_NAMES)[number];
 export const CHECKS: readonly Check[] = [
     closedPipeCheck,
     writeErrorCheck,
+    slowPipeCheck,
     colorCheck,
     pipeEscapesCheck,
     stdinCheckDefinition,

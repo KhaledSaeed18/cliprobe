@@ -1,6 +1,7 @@
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
-import { closeSync, constants, existsSync, openSync, rmSync } from 'node:fs';
+import { closeSync, constants, existsSync, fstatSync, openSync, readSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Readable } from 'node:stream';
 import {
     type GroupMember,
     killAll,
@@ -22,6 +23,23 @@ export const DEV_FULL = '/dev/full';
 export const hasDevFull = (): boolean => existsSync(DEV_FULL);
 const STDOUT_CAP = 1024 * 1024;
 
+/**
+ * What a pipe holds before a write to it has to wait: 64 KiB on Linux and on
+ * macOS. Output up to this size is in the pipe before any reader is needed.
+ */
+export const PIPE_CAPACITY: number = 64 * 1024;
+
+/**
+ * The most a run may write to the file that is its stdout. A program that
+ * passes it (`yes`, a log that never ends) is killed, so the disk can't fill.
+ */
+export const FILE_STDOUT_CAP: number = 64 * 1024 * 1024;
+/** How often the size of that file is read. */
+const FILE_POLL_MS = 20;
+
+/** How long a slowly read pipe is left unread, unless the program exits first. */
+export const SLOW_READ_MS = 500;
+
 export interface RunOptions {
     /** Make stdout a pipe whose read end is already closed. */
     closedStdout?: boolean;
@@ -30,6 +48,17 @@ export interface RunOptions {
      * disk. Linux only: check `hasDevFull()` first.
      */
     fullStdout?: boolean;
+    /**
+     * Make stdout a regular file, where a write never waits for a reader, so all
+     * of the output arrives however the program exits.
+     */
+    fileStdout?: boolean;
+    /**
+     * Make stdout a pipe that nobody reads until the program exits or
+     * SLOW_READ_MS pass, as a pager or a busy consumer does: what the program
+     * had not yet written when it exited is lost.
+     */
+    slowStdout?: boolean;
     /** Kill the whole process group after this many milliseconds. */
     timeout: number;
     /** Changes to the minimal environment; `undefined` removes a variable. */
@@ -67,6 +96,8 @@ export interface RunResult {
     stdout: Buffer;
     stderr: string;
     timedOut: boolean;
+    /** With `fileStdout`: it wrote more than FILE_STDOUT_CAP and was killed for it. */
+    overflowed?: boolean;
     exitCode: number | null;
     signal: NodeJS.Signals | null;
     spawnError?: string;
@@ -121,6 +152,8 @@ export function run(
     {
         closedStdout = false,
         fullStdout = false,
+        fileStdout = false,
+        slowStdout = false,
         timeout,
         env: overrides = {},
         extraGroup,
@@ -144,6 +177,23 @@ export function run(
         closeSync(reader);
     } else if (fullStdout) {
         stdoutFd = openSync(DEV_FULL, 'w');
+    } else if (fileStdout) {
+        stdoutFd = openSync(join(dir, 'stdout'), 'w+');
+    }
+    // The slow pipe is a FIFO: on Linux the pipe a shell makes, with its 64 KiB (on
+    // macOS it holds 8 KiB, less than a shell's pipe, which changes how much arrives
+    // but not whether output is lost). Node's own stdio pipes start reading at once,
+    // and are socket pairs that hold more on Linux.
+    let slowFd: number | undefined;
+    if (slowStdout) {
+        const fifo = join(dir, 'stdout.fifo');
+        execFileSync('mkfifo', [fifo]);
+        const first = openSync(fifo, constants.O_RDONLY | constants.O_NONBLOCK);
+        // Blocking ends, as a shell gives a program and its reader; with the other
+        // end open, neither open waits.
+        stdoutFd = openSync(fifo, constants.O_WRONLY);
+        slowFd = openSync(fifo, constants.O_RDONLY);
+        closeSync(first);
     }
 
     return new Promise((resolve) => {
@@ -151,6 +201,7 @@ export function run(
         const stdoutChunks: Buffer[] = [];
         let stderr = '';
         let timedOut = false;
+        let overflowed = false;
         let finished = false;
         let exited = false;
         let signalSentMs: number | undefined;
@@ -182,14 +233,22 @@ export function run(
             finished = true;
             clearInterval(pollTimer);
             unregister();
-            if (typeof stdoutFd === 'number') closeSync(stdoutFd);
+            let stdout = Buffer.concat(stdoutChunks).subarray(0, STDOUT_CAP);
+            if (fileStdout && typeof stdoutFd === 'number') {
+                stdoutBytes = fstatSync(stdoutFd).size;
+                stdout = Buffer.alloc(Math.min(stdoutBytes, STDOUT_CAP));
+                readSync(stdoutFd, stdout, 0, stdout.length, 0);
+            }
+            if (typeof stdoutFd === 'number' && !writeEndClosed) closeSync(stdoutFd);
+            if (slowFd !== undefined) closeSync(slowFd);
+            reader?.kill('SIGKILL');
             rmSync(dir, { recursive: true, force: true });
-            const stdout = Buffer.concat(stdoutChunks).subarray(0, STDOUT_CAP);
             resolve({
                 stdoutBytes,
                 stdout,
                 stderr,
                 timedOut,
+                ...(overflowed ? { overflowed } : {}),
                 durationMs: exitMs ?? Math.round(performance.now() - start),
                 ...(signalSentMs === undefined
                     ? {}
@@ -198,6 +257,14 @@ export function run(
                 ...outcome,
             });
         };
+        let writeEndClosed = false;
+        /** Closes cliprobe's copy of the FIFO's write end, so the reader sees its end. */
+        const closeWriteEnd = (): void => {
+            if (!slowStdout || typeof stdoutFd !== 'number' || writeEndClosed) return;
+            writeEndClosed = true;
+            closeSync(stdoutFd);
+        };
+        let reader: ChildProcess | undefined;
         let child: ChildProcess | undefined;
         try {
             // Runs in the caller's directory, as if typed there, so relative paths such as
@@ -212,6 +279,41 @@ export function run(
             return;
         }
         const proc = child;
+        closeWriteEnd();
+        // The end of stdout: of the program's pipe, or of the FIFO's reader.
+        let onEnded: (() => void) | undefined;
+        const outputEnded = new Promise<void>((resolveEnd) => {
+            onEnded = resolveEnd;
+        });
+        const resolveEnded = (): void => onEnded?.();
+        const listen = (stream: Readable | null): void => {
+            if (stream === null) {
+                resolveEnded();
+                return;
+            }
+            stream.on('data', (chunk: Buffer) => {
+                if (stdoutBytes < STDOUT_CAP) stdoutChunks.push(chunk);
+                stdoutBytes += chunk.length;
+            });
+            // A read error ends the output too.
+            stream.once('close', resolveEnded);
+            stream.once('error', resolveEnded);
+        };
+        /**
+         * Starts reading the slow pipe: `cat` reads the FIFO and cliprobe reads `cat`,
+         * since Node can't read a FIFO as a stream on macOS (kqueue stops reporting it).
+         */
+        const startReading = (): void => {
+            if (slowFd === undefined) return;
+            const fd = slowFd;
+            slowFd = undefined;
+            reader = spawn('cat', [], { stdio: [fd, 'pipe', 'ignore'] });
+            closeSync(fd);
+            reader.once('error', resolveEnded);
+            listen(reader.stdout);
+        };
+        if (!slowStdout) listen(proc.stdout);
+        const readTimer = slowStdout ? setTimeout(startReading, SLOW_READ_MS) : undefined;
         if (proc.pid !== undefined) {
             tree = new ProcessTree(proc.pid, groups);
             // Children that leave the program's group are only linked to it by their
@@ -239,6 +341,16 @@ export function run(
             },
             Math.min(timeout, MAX_TIMEOUT_MS)
         );
+        const sizeTimer =
+            fileStdout && typeof stdoutFd === 'number'
+                ? setInterval(() => {
+                      if (exited || overflowed || typeof stdoutFd !== 'number') return;
+                      if (fstatSync(stdoutFd).size <= FILE_STDOUT_CAP) return;
+                      overflowed = true;
+                      recordTree();
+                      killRun();
+                  }, FILE_POLL_MS)
+                : undefined;
         const signalTimer =
             signal &&
             setTimeout(() => {
@@ -272,30 +384,41 @@ export function run(
             clearTimeout(timer);
             clearTimeout(signalTimer);
             clearTimeout(closeTimer);
+            clearTimeout(readTimer);
+            clearInterval(sizeTimer);
             clearInterval(pollTimer);
+            // What it wrote before it exited is still in the pipe: read it now.
+            startReading();
             tree?.programExited();
             // An open stdin pipe must not keep cliprobe itself running.
             proc.stdin?.destroy();
             void (async () => {
                 if (tree) {
-                    const left = await watchLeftovers(tree, timedOut ? 0 : leftoversMs);
+                    const left = await watchLeftovers(
+                        tree,
+                        timedOut || overflowed ? 0 : leftoversMs
+                    );
                     killAll(left, groups());
                     leftRunning = left.map((p) => ({ pid: p.pid, command: p.command }));
                 }
-                if (!closed) {
+                if (!closed || slowStdout) {
                     let giveUp: NodeJS.Timeout | undefined;
                     const gaveUp = new Promise<void>((resolveWait) => {
                         giveUp = setTimeout(resolveWait, CLOSE_WAIT_MS);
                     });
-                    await Promise.race([outputClosed, gaveUp]);
+                    await Promise.race([Promise.all([outputClosed, outputEnded]), gaveUp]);
                     // A pending timer would keep cliprobe running after its report.
                     clearTimeout(giveUp);
                 }
                 // Something the run could not see still holds the pipes: stop reading.
                 proc.stdout?.destroy();
+                reader?.stdout?.destroy();
                 proc.stderr?.destroy();
                 // A file Linux can't execute was run by /bin/sh instead: it never started.
-                const notRun = timedOut ? undefined : shellFallbackError(command, exitCode, stderr);
+                const notRun =
+                    timedOut || overflowed
+                        ? undefined
+                        : shellFallbackError(command, exitCode, stderr);
                 finish({
                     exitCode,
                     signal: exitSignal,
@@ -303,16 +426,14 @@ export function run(
                 });
             })();
         });
-        proc.stdout?.on('data', (chunk: Buffer) => {
-            if (stdoutBytes < STDOUT_CAP) stdoutChunks.push(chunk);
-            stdoutBytes += chunk.length;
-        });
         proc.stderr?.on('data', (chunk: Buffer) => {
             if (stderr.length < STDERR_CAP) stderr += chunk.toString('utf8');
         });
         proc.on('error', (error) => {
             clearTimeout(timer);
             clearTimeout(signalTimer);
+            clearTimeout(readTimer);
+            clearInterval(sizeTimer);
             finish({ exitCode: null, signal: null, spawnError: spawnMessage(command, error) });
         });
         proc.on('close', () => {
