@@ -115,7 +115,7 @@ describe('cli', () => {
     it('exits 2 on an unknown --format before running anything', async () => {
         const r = await cliprobe(['--format', 'xml', '--', 'printf', 'x']);
         expect(r.status).toBe(2);
-        expect(r.stderr).toContain('--format needs one of human, json, markdown, junit');
+        expect(r.stderr).toContain('--format needs one of human, json, markdown, junit, github');
         expect(r.stdout).toBe('');
     });
 });
