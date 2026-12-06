@@ -119,7 +119,7 @@ export const baselineCheck: Check = {
         // With args after the command, they are the program: `node ./dist/cli.js` gets the
         // flags appended. Extra probes from --probe are subcommands, not a different program.
         const [first] = target.probes;
-        const prefix = first?.own ? first.args : [];
+        const prefix = first?.own ? first.args : (target.programArgs ?? []);
         return [
             await probe(target.command, [...prefix, '--version'], ctx.timeout, describeVersion),
             await probe(target.command, [...prefix, '--help'], ctx.timeout, describeHelp),

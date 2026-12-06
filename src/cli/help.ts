@@ -4,6 +4,7 @@ export const HELP: string = `cliprobe ${VERSION}: test a command-line program fo
 
 Usage:
   cliprobe [options] -- <command> [args...]
+  cliprobe [options]                          (reads cliprobe.config.json)
 
 With no args after <command>, cliprobe probes "<command> --version" and
 "<command> --help". With args, it probes exactly that invocation; with --bare,
@@ -77,6 +78,8 @@ Options:
                      variables and wildcards are not expanded. The args after
                      <command> are not kept, so name the script in each probe:
                      cliprobe --probe "./cli.js watch" -- node ./cli.js
+  --config <path>    Read this config file instead of cliprobe.config.json;
+                     give no command with it
   --check <name>     Run only this check; repeat it or use commas for several
   --skip <name>      Leave this check out; repeat it or use commas for several
   --strict           Exit 1 on a warning too, not only on a failure
@@ -95,8 +98,25 @@ Options:
   -h, --help         Show this help
   -v, --version      Show the version
 
+Config file: with no command, cliprobe reads cliprobe.config.json from the
+current directory, so a project's run is just "npx cliprobe":
+  {
+    "command": "node ./dist/cli.js",
+    "probes": ["serve --port 0", "scan {fixture}"],
+    "strict": true,
+    "accept": [
+      { "check": "sigterm", "probe": "serve --port 0", "reason": "why" }
+    ]
+  }
+"command" is the program, script included, so probes don't repeat it. Also
+"bare", "checks", "skip" and "timeout", as the options. "accept" lists known
+failures and warnings: each stays in the report with its reason but no longer
+changes the exit code; leave "probe" out to accept a check for every probe.
+Options add to the file: --probe and --skip join its lists, --check and
+--timeout replace its values.
+
 Exit codes: 0 no failures, 1 a check failed (or warned, with --strict), 2 usage
-error, could not run, or could not write the report (to stdout or the file).
+error (or a bad config file), could not run, or could not write the report.
 Runs the target in the current directory without a shell, with stdin closed
 (the stdin, ctrl-c and sigterm checks use a pipe they never write to), a
 temporary HOME and a minimal environment. Only run programs you trust. When a

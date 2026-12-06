@@ -1,7 +1,7 @@
 import { shellJoin } from '../core/quote.ts';
 import { safe } from '../core/safe.ts';
 import type { Result } from '../core/types.ts';
-import { countVerdicts, summaryLine } from './summary.ts';
+import { countAccepted, countVerdicts, summaryLine } from './summary.ts';
 import type { Report } from './types.ts';
 
 /**
@@ -27,12 +27,15 @@ export function prose(text: string): string {
 }
 
 function row(r: Result, strict: boolean): string {
-    // Bold marks what makes the job fail: failures, could-not-run, and warnings under --strict.
-    const verdict =
-        r.verdict === 'fail' || r.verdict === 'error' || (strict && r.verdict === 'warn')
-            ? `**${r.verdict.toUpperCase()}**`
-            : r.verdict.toUpperCase();
-    const evidence = r.evidence ? `<br>${code(r.evidence.slice(0, 300), { inTable: true })}` : '';
+    // Bold marks what makes the job fail: failures, could-not-run, and warnings under
+    // --strict, unless the config file accepts them.
+    const failing =
+        r.verdict === 'error' ||
+        (!r.accepted && (r.verdict === 'fail' || (strict && r.verdict === 'warn')));
+    const verdict = failing ? `**${r.verdict.toUpperCase()}**` : r.verdict.toUpperCase();
+    const evidence =
+        (r.evidence ? `<br>${code(r.evidence.slice(0, 300), { inTable: true })}` : '') +
+        (r.accepted ? `<br>Accepted: ${prose(r.accepted.reason)}` : '');
     const cells = [
         prose(r.check),
         verdict,
@@ -47,7 +50,7 @@ export function formatMarkdown({ version, command, strict, results }: Report): s
     return [
         `## cliprobe ${version}: ${code(command, { inTable: false })}`,
         '',
-        summaryLine(countVerdicts(results), strict),
+        summaryLine(countVerdicts(results), strict, countAccepted(results)),
         '',
         '| Check | Verdict | Invocation | Result |',
         '| --- | --- | --- | --- |',

@@ -82,7 +82,7 @@ export const startupCheck: Check = {
     async run(target, ctx) {
         // The probe given after the command (or --bare); --probe adds probes, not a different program.
         const [first] = target.probes;
-        const args = first?.own ? first.args : ['--version'];
+        const args = first?.own ? first.args : [...(target.programArgs ?? []), '--version'];
         return [await startup(target.command, args, ctx.timeout)];
     },
 };

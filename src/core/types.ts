@@ -8,6 +8,11 @@ export interface Result {
     verdict: Verdict;
     reason: string;
     evidence?: string;
+    /**
+     * Set when the config file accepts this failure or warning: why. The verdict
+     * stays as it is, but the result no longer counts toward the exit code.
+     */
+    accepted?: { reason: string };
 }
 
 /** A verdict and its explanation, before it is attached to an invocation. */
@@ -26,11 +31,18 @@ export interface Probe {
      * default --version and --help, which finish at once.
      */
     own: boolean;
+    /** The --bare probe: the program with no arguments of its own. */
+    bare?: boolean;
 }
 
 /** The program under test and the probes to run it with. */
 export interface Target {
     command: string;
+    /**
+     * Arguments that belong to the program and start every probe, such as the script
+     * in `node ./cli.js`. Only a config file's `command` sets them.
+     */
+    programArgs?: string[];
     /** In order: the probe given after the command (or the defaults, or --bare), then each --probe. */
     probes: Probe[];
     /** The directory of hostile file names, when an argument asked for one. */

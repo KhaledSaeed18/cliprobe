@@ -114,7 +114,7 @@ export const sigtermCheck: Check = {
             // --version and --help finish at once; one line says so instead of two skips.
             const skip: SigtermResult = {
                 check: 'sigterm',
-                invocation: [target.command],
+                invocation: [target.command, ...(target.programArgs ?? [])],
                 verdict: 'skip',
                 reason: 'needs a probe that keeps running, such as a watch or serve command (--probe), or --bare',
                 sentAfterMs: null,

@@ -132,6 +132,17 @@
                     "type": "string",
                     "description": "The line that led to the verdict, escaped; absent when there is none."
                 },
+                "accepted": {
+                    "type": "object",
+                    "description": "Present when the config file accepts this fail or warn: the verdict stays, but the result doesn't count toward the exit code. Added in 1.8.",
+                    "required": ["reason"],
+                    "properties": {
+                        "reason": {
+                            "type": "string",
+                            "description": "Why the project accepts it, from the config file."
+                        }
+                    }
+                },
                 "details": {
                     "type": "object",
                     "description": "The check's own measurements, described by $defs/details.<check>."

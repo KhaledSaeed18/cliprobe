@@ -23,12 +23,13 @@ export function formatJson({ version, command, checks, strict, results }: Report
             strict,
             summary: countVerdicts(results),
             results: results.map(
-                ({ check, invocation, verdict, reason, evidence, ...details }) => ({
+                ({ check, invocation, verdict, reason, evidence, accepted, ...details }) => ({
                     check,
                     invocation,
                     verdict,
                     reason,
                     ...(evidence === undefined ? {} : { evidence }),
+                    ...(accepted === undefined ? {} : { accepted }),
                     details,
                 })
             ),
