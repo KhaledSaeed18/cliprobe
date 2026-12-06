@@ -96,6 +96,7 @@ The other checks cover the rest of what goes wrong between a program and the thi
 - [Exit codes](#exit-codes)
 - [In CI](#in-ci)
 - [JSON output](#json-output)
+- [In your test suite](#in-your-test-suite)
 - [Stability](#stability)
 - [Checks](#checks): [closed-pipe](#closed-pipe), [write-error](#write-error), [color](#color), [pipe-escapes](#pipe-escapes), [stdin](#stdin), [ctrl-c](#ctrl-c), [sigterm](#sigterm), [restore](#restore), [control-chars](#control-chars), [info checks](#info-checks)
 - [Fixing a failure in a Node.js CLI](#fixing-a-failure-in-a-nodejs-cli)
@@ -115,7 +116,7 @@ Run it without installing:
 npx cliprobe -- <command>
 ```
 
-Or add it to a project, to run in CI against your own CLI:
+Or add it to a project, to run in CI against your own CLI or [from its test suite](#in-your-test-suite):
 
 ```sh
 npm install --save-dev cliprobe    # or: pnpm add -D cliprobe
@@ -185,6 +186,7 @@ npx cliprobe    # with no command, reads cliprobe.config.json from the current d
 | `command`           | The program, required. Unlike on the command line, everything in it belongs to the program, so with `node ./dist/cli.js` the probes are `--version`, `--help` and each of `probes`, all after the script |
 | `probes`            | More invocations, each the arguments after the program, as `--probe`                                                                                                                                     |
 | `bare`              | `true` probes the program alone instead of `--version` and `--help`, as `--bare`                                                                                                                         |
+| `defaultProbes`     | `false` leaves out `--version` and `--help`, so only `probes` run                                                                                                                                        |
 | `checks`, `skip`    | Arrays of check names, as `--check` and `--skip`                                                                                                                                                         |
 | `strict`, `timeout` | As `--strict` and `--timeout`                                                                                                                                                                            |
 | `accept`            | Failures and warnings the project knows about; see below                                                                                                                                                 |
@@ -260,7 +262,7 @@ In JUnit, each check is a test suite and each probe a test case: `FAIL` is a fai
 
 ## JSON output
 
-`--format json` (or `--json`) writes one report, described by a JSON Schema that ships in the package as `cliprobe/schema.json`:
+`--format json` (or `--json`) writes one report, described by a JSON Schema that ships in the package as `cliprobe/schema.json`. [`probe()`](#in-your-test-suite) returns the same report as an object:
 
 ```json
 {
@@ -292,6 +294,49 @@ In JUnit, each check is a test suite and each probe a test case: `FAIL` is a fai
 
 `strict` says whether `--strict` was given (added in 1.1). Every result has the same five fields: `check`, `invocation` (the command and arguments that ran), `verdict` (`pass`, `fail`, `warn`, `skip`, `error` for could-not-run, or `info`), `reason` (a sentence for a person) and `details`, plus `evidence` when there is a line to quote and, since 1.8, `accepted` (an object with the `reason`) when the [config file accepts](#accepted-findings) the result; `summary` counts verdicts as before. `details` holds the check's own measurements, such as exit codes, timings, the terminal modes left on or the processes left running; the schema describes each check's. Text from the program under test is escaped: control characters, line separators and bidi overrides appear as `\u` escapes, so the report can't drive a terminal when printed. The human report shows them as `\x1b`-style escapes and doubles a backslash the program printed, so `\\x1b` is text and `\x1b` a real escape character; it cuts evidence longer than 200 characters, which the JSON has in full.
 
+## In your test suite
+
+cliprobe is also a library: `probe()` runs the checks and returns the report as an object, so your own tests can hold your CLI to them. It works with any test runner; with Vitest:
+
+```ts
+import { expect, test } from 'vitest';
+import { failing, formatReport, probe } from 'cliprobe';
+
+test('the CLI behaves in pipes, on Ctrl-C and on a full disk', async () => {
+  const report = await probe('node ./dist/cli.js', {
+    probes: ['serve --port 0', 'scan {fixture}'],
+  });
+  // On a failure, the message is the report a person would read.
+  expect(failing(report), formatReport(report)).toEqual([]);
+}, 120_000);
+```
+
+`probe(command, options)` takes the program as the [config file](#config-file) does: `command` is all of it, script included, as a string or an array, and the options are the file's other keys (`probes`, `bare`, `defaultProbes`, `checks`, `skip`, `strict`, `timeout`, `accept`). It resolves to the same report as [`--format json`](#json-output), with TypeScript types: `result.check` narrows `result.details` to that check's fields.
+
+| Export                                   | What it does                                                                                                                                 |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `probe(command, options?)`               | Runs the checks and resolves to the report. A check that fails is a result, never an exception                                               |
+| `failing(report)`                        | The results that fail the run: every `fail`, plus every `warn` with `strict`, except those `accept` covers                                   |
+| `exitCode(report)`                       | `0`, `1` or `2`, as the CLI would exit                                                                                                       |
+| `formatReport(report, format?)`          | The report as text: `human` (default), `json`, `markdown`, `junit` or `github`, escaped as in the CLI. `{ color: true }` paints the verdicts |
+| `readConfig(path?)`                      | Reads `cliprobe.config.json`, so a test probes exactly what `npx cliprobe` does: `const { command, ...options } = readConfig()`              |
+| `ProbeError`                             | What `probe()` rejects with when the run can't start; its `code` is `USAGE`, `COMMAND` or `PLATFORM`                                         |
+| `CHECK_NAMES`, `FORMAT_NAMES`, `version` | The check names in run order, the format names, and the cliprobe version                                                                     |
+
+To assert on one check, read the results; the verdict and the check name are stable, the wording of `reason` is not:
+
+```ts
+const report = await probe('node ./dist/cli.js', { checks: ['closed-pipe'] });
+expect(report.results.map((r) => r.verdict)).toEqual(['pass', 'pass']);
+```
+
+A few things to know:
+
+- **Give the test time.** A probe that keeps running costs a few seconds in each check, so a full run takes from a few seconds to a minute or more. `checks` and `defaultProbes: false` keep a test to exactly what it asserts.
+- **Run probes one after another.** The checks measure time, so several `probe()` calls at once on a busy machine can turn a slow answer into a wrong verdict.
+- **It is the same run as the CLI.** The program starts in the current directory, without a shell, with a temporary `HOME` and [a minimal environment](#the-probes-environment), and anything it leaves running is killed. If the test process exits early, cliprobe kills the probe in progress and removes its temporary files on the way out.
+- **Importing it does nothing.** No output, no signal handlers, no work until `probe()` is called. The package is ESM with types included and no dependencies; `require('cliprobe')` works too.
+
 ## Stability
 
 From 1.0, cliprobe follows semantic versioning, and these hold for every 1.x release:
@@ -300,6 +345,7 @@ From 1.0, cliprobe follows semantic versioning, and these hold for every 1.x rel
 - **Names and exit codes.** Check names, verdicts, options, config file keys and exit codes stay as they are.
 - **`--strict` opts out of the first promise.** It fails on warnings, so a new warning in a minor release can fail your build. Pin an exact version (`cliprobe@1.7.0`) if that matters, or `--skip` the check.
 - **JSON.** `schemaVersion` stays `1`. Fields are only added, never removed, renamed or given a new type.
+- **The API.** The functions `cliprobe` exports, their options and the report they return follow the same rules: they are only added to.
 - **Not covered.** The wording of `reason` and `evidence`, and the human, Markdown and `github` output, are for people and may change. Match on `check` and `verdict`, not on text.
 
 ## Checks
@@ -579,6 +625,8 @@ The runs under a terminal are color's second and third, restore's, and control-c
 **Why does my program behave differently under cliprobe?** It runs without your shell's variables or your home directory, with `TERM=dumb` and `CI=1` in most checks: [the probe's environment](#the-probes-environment) lists every variable. A program that needs a token or a config file from your home directory sees neither, as on a fresh CI runner.
 
 **How do I stop repeating the probes in every command?** Put them in a [config file](#config-file): `cliprobe.config.json` holds the command, the probes and any findings you accept, and `npx cliprobe` runs it.
+
+**Can I run it from my own tests?** Yes: [`probe()`](#in-your-test-suite) returns the report as an object, with helpers to list what fails and to print it.
 
 **Does a pass mean my CLI has no terminal bugs?** No. Each check tests one behavior, on the probes that ran; a subcommand that wasn't probed wasn't checked. cliprobe reports evidence, not a score, so add a `--probe` for each command your users pipe or interrupt.
 
