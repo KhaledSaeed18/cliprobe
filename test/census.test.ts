@@ -13,7 +13,14 @@ interface Run {
     command: string;
     exit: number | null;
     problem?: string;
+    /** The arguments of a listed invocation; absent in the top 100, probed with none of their own. */
+    args?: string[];
     results?: { check: string; args: string[]; verdict: string; reason?: string }[];
+}
+interface WatchProbe {
+    package: string;
+    command: string;
+    args: string[];
 }
 
 const read = <T>(file: string): T =>
@@ -22,6 +29,14 @@ const read = <T>(file: string): T =>
 const list = read<{ source: string; pinned: string; packages: Package[] }>('packages.json');
 const census = read<{ cliprobe: string; list: { pinned: string }; packages: number; runs: Run[] }>(
     'results/top-100.json'
+);
+const watchList = read<{
+    pinned: string;
+    packages: Omit<Package, 'bins'>[];
+    probes: WatchProbe[];
+}>('watch/list.json');
+const watch = read<{ list: { pinned: string }; packages: number; runs: Run[] }>(
+    'results/watch.json'
 );
 const commands = list.packages.flatMap((p) => p.bins.map((bin) => `${p.name}@${p.version} ${bin}`));
 
@@ -60,5 +75,37 @@ describe('census/results/top-100.json', () => {
             .filter((r) => r.verdict === 'fail' || r.verdict === 'warn');
         expect(findings.length).toBeGreaterThan(0);
         expect(findings.every((r) => typeof r.reason === 'string' && r.reason !== '')).toBe(true);
+    });
+});
+
+describe('census/watch/list.json', () => {
+    it('pins every package and lists each invocation once, from a pinned package', () => {
+        const names = watchList.packages.map((p) => p.name);
+        expect(new Set(names).size).toBe(names.length);
+        for (const p of watchList.packages) {
+            expect(p.version).toMatch(/^\d+\.\d+\.\d+(-[\w.]+)?$/);
+        }
+        const invocations = watchList.probes.map((p) => [p.command, ...p.args].join(' '));
+        expect(new Set(invocations).size).toBe(invocations.length);
+        expect(watchList.probes.every((p) => names.includes(p.package))).toBe(true);
+        expect(watchList.pinned).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    });
+});
+
+describe('census/results/watch.json', () => {
+    it('is a run of exactly the listed invocations', () => {
+        expect(watch.list.pinned).toBe(watchList.pinned);
+        expect(watch.packages).toBe(watchList.packages.length);
+        expect(watch.runs.map((r) => [r.command, ...(r.args ?? [])])).toEqual(
+            watchList.probes.map((p) => [p.command, ...p.args])
+        );
+    });
+
+    it('has a verdict from every default check for each invocation that ran', () => {
+        const defaults = CHECKS.filter((c) => c.kind === 'check').map((c) => c.name);
+        for (const run of watch.runs) {
+            if (run.problem !== undefined) continue;
+            expect([...new Set(run.results?.map((r) => r.check))]).toEqual(defaults);
+        }
     });
 });

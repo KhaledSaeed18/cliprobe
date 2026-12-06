@@ -1,0 +1,9 @@
+{
+    "name": "census-project",
+    "version": "1.0.0",
+    "private": true,
+    "scripts": {
+        "serve": "node src/server.js",
+        "serve2": "node src/server.js"
+    }
+}
