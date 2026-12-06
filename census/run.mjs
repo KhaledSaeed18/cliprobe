@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const DIST = fileURLToPath(new URL('../dist', import.meta.url));
 const RESULTS = join(HERE, 'results');
-/** A whole cliprobe run of one command: nine checks, two probes, some at the 15 s timeout. */
+/** A whole cliprobe run of one command: ten checks, two probes, some at the 15 s timeout. */
 const RUN_TIMEOUT_MS = 10 * 60 * 1000;
 const VERDICTS = ['fail', 'warn', 'pass', 'skip', 'error'];
 
