@@ -111,11 +111,15 @@ current directory, so a project's run is just "npx cliprobe":
     ]
   }
 "command" is the program, script included, so probes don't repeat it. Also
-"bare", "checks", "skip" and "timeout", as the options. "accept" lists known
+"bare", "checks", "skip" and "timeout", as the options, and "defaultProbes":
+false to leave out --version and --help. "accept" lists known
 failures and warnings: each stays in the report with its reason but no longer
 changes the exit code; leave "probe" out to accept a check for every probe.
 Options add to the file: --probe and --skip join its lists, --check and
 --timeout replace its values.
+
+As a library: import { probe } from 'cliprobe' runs the same checks from a test
+suite and returns the JSON report as an object; see the README.
 
 Exit codes: 0 no failures, 1 a check failed (or warned, with --strict), 2 usage
 error (or a bad config file), could not run, or could not write the report.

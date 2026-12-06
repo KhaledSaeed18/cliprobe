@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { shellSplit } from '../core/quote.ts';
 import { MAX_TIMEOUT_MS } from '../core/run.ts';
-import { UsageError } from './usage.ts';
+import { UsageError } from './errors.ts';
 
 /** The file `cliprobe` reads from the current directory when no command is given. */
 export const CONFIG_FILE = 'cliprobe.config.json';
@@ -22,6 +22,8 @@ export interface Config {
     /** Probes to add, each the arguments after the program. */
     probes: string[][];
     bare: boolean;
+    /** Probe `--version` and `--help` too; off, only `probes` run (or the bare program). */
+    defaultProbes: boolean;
     checks: string[];
     skip: string[];
     strict: boolean;
@@ -34,6 +36,7 @@ const KEYS: ReadonlySet<string> = new Set([
     'command',
     'probes',
     'bare',
+    'defaultProbes',
     'checks',
     'skip',
     'strict',
@@ -50,13 +53,22 @@ const isStrings = (value: unknown): value is string[] =>
 
 /** Reads a config file's text. Every problem is a usage error that names the key. */
 export function parseConfig(text: string, path: string): Config {
-    const bad = (message: string): UsageError => new UsageError(`${path}: ${message}`);
     let json: unknown;
     try {
         json = JSON.parse(text);
     } catch (error) {
-        throw bad(`not valid JSON (${error instanceof Error ? error.message : String(error)})`);
+        const why = error instanceof Error ? error.message : String(error);
+        throw new UsageError(`${path}: not valid JSON (${why})`);
     }
+    return validateConfig(json, path);
+}
+
+/**
+ * Checks a config, from a file or from the options given to probe(), and fills in
+ * what it leaves out. `where` starts every message: the file's path, or "probe()".
+ */
+export function validateConfig(json: unknown, where: string): Config {
+    const bad = (message: string): UsageError => new UsageError(`${where}: ${message}`);
     if (!isObject(json)) throw bad('must hold a JSON object');
     const unknownKey = Object.keys(json).find((key) => !KEYS.has(key));
     if (unknownKey !== undefined) {
@@ -75,9 +87,9 @@ export function parseConfig(text: string, path: string): Config {
             throw bad(`"${key}" ${error instanceof Error ? error.message : String(error)}`);
         }
     };
-    const flag = (key: string): boolean => {
+    const flag = (key: string, unset = false): boolean => {
         const value = json[key];
-        if (value === undefined) return false;
+        if (value === undefined) return unset;
         if (typeof value !== 'boolean') throw bad(`"${key}" must be true or false`);
         return value;
     };
@@ -138,6 +150,7 @@ export function parseConfig(text: string, path: string): Config {
         command,
         probes,
         bare: flag('bare'),
+        defaultProbes: flag('defaultProbes', true),
         checks: names('checks'),
         skip: names('skip'),
         strict: flag('strict'),

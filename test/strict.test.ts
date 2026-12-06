@@ -97,6 +97,6 @@ describe('--skip', () => {
         expect(unknown.stderr).toMatch(/unknown check "colour"/);
         const none = await cliprobe(['--check', 'color', '--skip', 'color', '--', node]);
         expect(none.status).toBe(2);
-        expect(none.stderr).toMatch(/--skip leaves no check to run/);
+        expect(none.stderr).toMatch(/skip leaves no check to run/);
     });
 });

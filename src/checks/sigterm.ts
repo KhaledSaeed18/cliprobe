@@ -1,7 +1,7 @@
 import { crashEvidence, noteFailedExit, TRACE_RE } from '../core/evidence.ts';
 import type { GroupMember } from '../core/group.ts';
 import { run, type RunResult } from '../core/run.ts';
-import type { Check, Judgement, Result } from '../core/types.ts';
+import type { Check, Judgement, Result, SignalName } from '../core/types.ts';
 
 /** How long the program runs before SIGTERM. */
 export const SIGTERM_DELAY_MS = 1000;
@@ -19,7 +19,7 @@ export interface SigtermResult extends Result {
     /** Milliseconds from SIGTERM to exit; null if it was not sent or the program ignored it. */
     exitedAfterMs: number | null;
     exitCode: number | null;
-    signal: NodeJS.Signals | null;
+    signal: SignalName | null;
     /** Command lines of the processes it left running after it exited, in its group or started by it. */
     leftRunning: string[];
     /** The end of what it printed to stderr after SIGTERM. */

@@ -1,11 +1,12 @@
 import { defineConfig, type UserConfig } from 'tsdown';
 
 const config: UserConfig = defineConfig({
-    entry: { cli: 'src/cli/main.ts' },
+    entry: { cli: 'src/cli/main.ts', index: 'src/index.ts' },
     format: 'esm',
     platform: 'node',
     target: 'node22.12',
-    dts: false,
+    // Types for the API only; the CLI entry exports nothing.
+    dts: true,
     sourcemap: false,
     clean: true,
     treeshake: true,
