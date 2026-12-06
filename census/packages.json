@@ -1,0 +1,517 @@
+{
+    "source": "npm-high-impact@1.13.0, top downloads, the first 100 with a bin",
+    "pinned": "2026-12-06",
+    "packages": [
+        {
+            "name": "semver",
+            "version": "7.8.6",
+            "bins": ["semver"]
+        },
+        {
+            "name": "which",
+            "version": "7.0.0",
+            "bins": ["node-which"]
+        },
+        {
+            "name": "uuid",
+            "version": "14.0.3",
+            "bins": ["uuid"]
+        },
+        {
+            "name": "esbuild",
+            "version": "0.28.2",
+            "bins": ["esbuild"]
+        },
+        {
+            "name": "js-yaml",
+            "version": "5.5.0",
+            "bins": ["js-yaml"]
+        },
+        {
+            "name": "resolve",
+            "version": "1.22.14",
+            "bins": ["resolve"]
+        },
+        {
+            "name": "acorn",
+            "version": "8.19.0",
+            "bins": ["acorn"]
+        },
+        {
+            "name": "nanoid",
+            "version": "6.0.2",
+            "bins": ["nanoid"]
+        },
+        {
+            "name": "json5",
+            "version": "2.2.3",
+            "bins": ["json5"]
+        },
+        {
+            "name": "@babel/parser",
+            "version": "8.1.5",
+            "bins": ["parser"]
+        },
+        {
+            "name": "jsesc",
+            "version": "3.1.0",
+            "bins": ["jsesc"]
+        },
+        {
+            "name": "browserslist",
+            "version": "4.29.6",
+            "bins": ["browserslist"]
+        },
+        {
+            "name": "rimraf",
+            "version": "6.1.4",
+            "bins": ["rimraf"]
+        },
+        {
+            "name": "jiti",
+            "version": "2.7.0",
+            "bins": ["jiti"]
+        },
+        {
+            "name": "yaml",
+            "version": "2.9.1",
+            "bins": ["yaml"]
+        },
+        {
+            "name": "dotenv",
+            "version": "18.0.10",
+            "bins": ["dotenv"]
+        },
+        {
+            "name": "update-browserslist-db",
+            "version": "1.4.0",
+            "bins": ["update-browserslist-db"]
+        },
+        {
+            "name": "eslint",
+            "version": "10.16.0",
+            "bins": ["eslint"]
+        },
+        {
+            "name": "mkdirp",
+            "version": "3.0.1",
+            "bins": ["mkdirp"]
+        },
+        {
+            "name": "mime",
+            "version": "4.1.2",
+            "bins": ["mime"]
+        },
+        {
+            "name": "typescript",
+            "version": "7.0.2",
+            "bins": ["tsc"]
+        },
+        {
+            "name": "baseline-browser-mapping",
+            "version": "2.11.42",
+            "bins": ["baseline-browser-mapping"]
+        },
+        {
+            "name": "prettier",
+            "version": "3.10.2",
+            "bins": ["prettier"]
+        },
+        {
+            "name": "schema-utils",
+            "version": "4.8.6",
+            "bins": ["schema-utils"]
+        },
+        {
+            "name": "esprima",
+            "version": "4.0.1",
+            "bins": ["esparse", "esvalidate"]
+        },
+        {
+            "name": "loose-envify",
+            "version": "1.4.0",
+            "bins": ["loose-envify"]
+        },
+        {
+            "name": "is-docker",
+            "version": "4.0.0",
+            "bins": ["is-docker"]
+        },
+        {
+            "name": "cssesc",
+            "version": "3.0.0",
+            "bins": ["cssesc"]
+        },
+        {
+            "name": "fast-xml-parser",
+            "version": "5.12.1",
+            "bins": ["fxparser"]
+        },
+        {
+            "name": "nopt",
+            "version": "10.0.1",
+            "bins": ["nopt"]
+        },
+        {
+            "name": "pnpm",
+            "version": "12.26.0",
+            "bins": ["pn", "pnx", "pnpm", "pnpx"]
+        },
+        {
+            "name": "terser",
+            "version": "5.51.4",
+            "bins": ["terser"]
+        },
+        {
+            "name": "autoprefixer",
+            "version": "10.7.1",
+            "bins": ["autoprefixer"]
+        },
+        {
+            "name": "tsx",
+            "version": "4.23.15",
+            "bins": ["tsx"]
+        },
+        {
+            "name": "sucrase",
+            "version": "3.35.1",
+            "bins": ["sucrase", "sucrase-node"]
+        },
+        {
+            "name": "escodegen",
+            "version": "2.1.0",
+            "bins": ["escodegen", "esgenerate"]
+        },
+        {
+            "name": "eslint-config-prettier",
+            "version": "10.1.9",
+            "bins": ["eslint-config-prettier"]
+        },
+        {
+            "name": "vitest",
+            "version": "5.1.2",
+            "bins": ["vitest"]
+        },
+        {
+            "name": "vite",
+            "version": "8.4.1",
+            "bins": ["vite"]
+        },
+        {
+            "name": "why-is-node-running",
+            "version": "3.2.3",
+            "bins": ["why-is-node-running"]
+        },
+        {
+            "name": "@openai/codex",
+            "version": "0.174.0",
+            "bins": ["codex"]
+        },
+        {
+            "name": "rollup",
+            "version": "4.70.0",
+            "bins": ["rollup"]
+        },
+        {
+            "name": "webpack",
+            "version": "5.113.0",
+            "bins": ["webpack"]
+        },
+        {
+            "name": "import-local",
+            "version": "3.2.0",
+            "bins": ["import-local-fixture"]
+        },
+        {
+            "name": "regjsparser",
+            "version": "1.0.1",
+            "bins": ["regjsparser"]
+        },
+        {
+            "name": "node-gyp",
+            "version": "13.1.0",
+            "bins": ["node-gyp"]
+        },
+        {
+            "name": "jest",
+            "version": "30.5.2",
+            "bins": ["jest"]
+        },
+        {
+            "name": "ts-node",
+            "version": "10.9.2",
+            "bins": [
+                "ts-node",
+                "ts-script",
+                "ts-node-cwd",
+                "ts-node-esm",
+                "ts-node-script",
+                "ts-node-transpile-only"
+            ]
+        },
+        {
+            "name": "uglify-js",
+            "version": "3.19.3",
+            "bins": ["uglifyjs"]
+        },
+        {
+            "name": "lz-string",
+            "version": "1.5.0",
+            "bins": ["lz-string"]
+        },
+        {
+            "name": "@grpc/proto-loader",
+            "version": "0.8.1",
+            "bins": ["proto-loader-gen-types"]
+        },
+        {
+            "name": "he",
+            "version": "2.0.0",
+            "bins": ["he"]
+        },
+        {
+            "name": "is-inside-container",
+            "version": "1.0.0",
+            "bins": ["is-inside-container"]
+        },
+        {
+            "name": "tree-kill",
+            "version": "1.2.2",
+            "bins": ["tree-kill"]
+        },
+        {
+            "name": "handlebars",
+            "version": "4.7.10",
+            "bins": ["handlebars"]
+        },
+        {
+            "name": "rc",
+            "version": "1.2.8",
+            "bins": ["rc"]
+        },
+        {
+            "name": "napi-postinstall",
+            "version": "0.3.8",
+            "bins": ["napi-patch", "napi-postinstall"]
+        },
+        {
+            "name": "playwright-core",
+            "version": "1.65.2",
+            "bins": ["playwright-core"]
+        },
+        {
+            "name": "node-gyp-build",
+            "version": "4.8.4",
+            "bins": ["node-gyp-build", "node-gyp-build-test", "node-gyp-build-optional"]
+        },
+        {
+            "name": "playwright",
+            "version": "1.65.2",
+            "bins": ["playwright"]
+        },
+        {
+            "name": "pino",
+            "version": "10.4.0",
+            "bins": ["pino"]
+        },
+        {
+            "name": "ejs",
+            "version": "7.0.2",
+            "bins": ["ejs"]
+        },
+        {
+            "name": "crc-32",
+            "version": "1.2.2",
+            "bins": ["crc32"]
+        },
+        {
+            "name": "svgo",
+            "version": "4.1.0",
+            "bins": ["svgo"]
+        },
+        {
+            "name": "image-size",
+            "version": "2.3.0",
+            "bins": ["image-size"]
+        },
+        {
+            "name": "husky",
+            "version": "9.1.7",
+            "bins": ["husky"]
+        },
+        {
+            "name": "flat",
+            "version": "6.0.1",
+            "bins": ["flat"]
+        },
+        {
+            "name": "ua-parser-js",
+            "version": "2.0.10",
+            "bins": ["ua-parser-js"]
+        },
+        {
+            "name": "jake",
+            "version": "13.0.3",
+            "bins": ["jake"]
+        },
+        {
+            "name": "extract-zip",
+            "version": "2.0.1",
+            "bins": ["extract-zip"]
+        },
+        {
+            "name": "tsconfck",
+            "version": "3.1.6",
+            "bins": ["tsconfck"]
+        },
+        {
+            "name": "sass",
+            "version": "1.108.2",
+            "bins": ["sass"]
+        },
+        {
+            "name": "ts-jest",
+            "version": "29.4.15",
+            "bins": ["ts-jest"]
+        },
+        {
+            "name": "markdown-it",
+            "version": "15.0.3",
+            "bins": ["markdown-it"]
+        },
+        {
+            "name": "rolldown",
+            "version": "1.4.0",
+            "bins": ["rolldown"]
+        },
+        {
+            "name": "vite-node",
+            "version": "6.0.0",
+            "bins": ["vite-node"]
+        },
+        {
+            "name": "lint-staged",
+            "version": "17.6.3",
+            "bins": ["lint-staged"]
+        },
+        {
+            "name": "sshpk",
+            "version": "1.18.0",
+            "bins": ["sshpk-conv", "sshpk-sign", "sshpk-verify"]
+        },
+        {
+            "name": "h3",
+            "version": "2.0.8",
+            "bins": ["h3"]
+        },
+        {
+            "name": "@anthropic-ai/sdk",
+            "version": "1.17.0",
+            "bins": ["anthropic-ai-sdk"]
+        },
+        {
+            "name": "miniflare",
+            "version": "4.20260730.0",
+            "bins": ["miniflare"]
+        },
+        {
+            "name": "is-ci",
+            "version": "4.1.0",
+            "bins": ["is-ci"]
+        },
+        {
+            "name": "color-support",
+            "version": "1.1.3",
+            "bins": ["color-support"]
+        },
+        {
+            "name": "pidtree",
+            "version": "1.0.0",
+            "bins": ["pidtree"]
+        },
+        {
+            "name": "create-jest",
+            "version": "30.5.2",
+            "bins": ["create-jest"]
+        },
+        {
+            "name": "marked",
+            "version": "18.4.0",
+            "bins": ["marked"]
+        },
+        {
+            "name": "cross-env",
+            "version": "10.1.0",
+            "bins": ["cross-env", "cross-env-shell"]
+        },
+        {
+            "name": "prebuild-install",
+            "version": "7.1.3",
+            "bins": ["prebuild-install"]
+        },
+        {
+            "name": "envinfo",
+            "version": "7.21.0",
+            "bins": ["envinfo"]
+        },
+        {
+            "name": "webpack-dev-server",
+            "version": "6.1.0",
+            "bins": ["webpack-dev-server"]
+        },
+        {
+            "name": "html-minifier-terser",
+            "version": "7.2.0",
+            "bins": ["html-minifier-terser"]
+        },
+        {
+            "name": "node-gyp-build-optional-packages",
+            "version": "5.2.2",
+            "bins": [
+                "node-gyp-build-optional-packages",
+                "node-gyp-build-optional-packages-test",
+                "node-gyp-build-optional-packages-optional"
+            ]
+        },
+        {
+            "name": "@puppeteer/browsers",
+            "version": "3.3.1",
+            "bins": ["browsers"]
+        },
+        {
+            "name": "ansi-html-community",
+            "version": "0.0.8",
+            "bins": ["ansi-html"]
+        },
+        {
+            "name": "opener",
+            "version": "1.5.2",
+            "bins": ["opener"]
+        },
+        {
+            "name": "sha.js",
+            "version": "2.4.12",
+            "bins": ["sha.js"]
+        },
+        {
+            "name": "@sentry/cli",
+            "version": "4.6.0",
+            "bins": ["sentry"]
+        },
+        {
+            "name": "srvx",
+            "version": "1.0.8",
+            "bins": ["srvx"]
+        },
+        {
+            "name": "giget",
+            "version": "3.3.1",
+            "bins": ["giget"]
+        },
+        {
+            "name": "concurrently",
+            "version": "10.1.0",
+            "bins": ["conc", "concurrently"]
+        }
+    ]
+}
