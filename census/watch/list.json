@@ -1,0 +1,434 @@
+{
+    "source": "watch and serve modes of popular npm tools, chosen by hand",
+    "pinned": "2026-12-06",
+    "packages": [
+        {
+            "name": "vite",
+            "version": "8.4.1"
+        },
+        {
+            "name": "webpack",
+            "version": "5.113.0"
+        },
+        {
+            "name": "webpack-cli",
+            "version": "7.3.1"
+        },
+        {
+            "name": "webpack-dev-server",
+            "version": "6.1.0"
+        },
+        {
+            "name": "rollup",
+            "version": "4.70.0"
+        },
+        {
+            "name": "rolldown",
+            "version": "1.4.0"
+        },
+        {
+            "name": "esbuild",
+            "version": "0.28.2"
+        },
+        {
+            "name": "typescript",
+            "version": "7.0.2"
+        },
+        {
+            "name": "parcel",
+            "version": "2.16.4"
+        },
+        {
+            "name": "nodemon",
+            "version": "3.1.14"
+        },
+        {
+            "name": "tsx",
+            "version": "4.23.15"
+        },
+        {
+            "name": "jest",
+            "version": "30.5.2"
+        },
+        {
+            "name": "mocha",
+            "version": "12.0.3"
+        },
+        {
+            "name": "vitest",
+            "version": "5.1.2"
+        },
+        {
+            "name": "live-server",
+            "version": "1.2.2"
+        },
+        {
+            "name": "http-server",
+            "version": "14.1.1"
+        },
+        {
+            "name": "serve",
+            "version": "14.2.8"
+        },
+        {
+            "name": "srvx",
+            "version": "1.0.8"
+        },
+        {
+            "name": "sass",
+            "version": "1.108.2"
+        },
+        {
+            "name": "@tailwindcss/cli",
+            "version": "4.3.5"
+        },
+        {
+            "name": "tailwindcss",
+            "version": "4.3.5"
+        },
+        {
+            "name": "postcss",
+            "version": "8.5.34"
+        },
+        {
+            "name": "postcss-cli",
+            "version": "12.0.0"
+        },
+        {
+            "name": "chokidar-cli",
+            "version": "3.0.0"
+        },
+        {
+            "name": "onchange",
+            "version": "7.1.0"
+        },
+        {
+            "name": "browser-sync",
+            "version": "3.0.4"
+        },
+        {
+            "name": "json-server",
+            "version": "1.0.0-beta.15"
+        },
+        {
+            "name": "concurrently",
+            "version": "10.1.0"
+        },
+        {
+            "name": "npm-run-all2",
+            "version": "9.1.0"
+        },
+        {
+            "name": "pm2",
+            "version": "7.1.4"
+        },
+        {
+            "name": "@swc/cli",
+            "version": "0.8.2"
+        },
+        {
+            "name": "@swc/core",
+            "version": "1.16.30"
+        },
+        {
+            "name": "@babel/cli",
+            "version": "8.1.5"
+        },
+        {
+            "name": "@babel/core",
+            "version": "8.1.5"
+        },
+        {
+            "name": "tsup",
+            "version": "9.0.0"
+        },
+        {
+            "name": "tsdown",
+            "version": "0.23.8"
+        },
+        {
+            "name": "@rspack/cli",
+            "version": "2.3.6"
+        },
+        {
+            "name": "@rspack/core",
+            "version": "2.3.6"
+        },
+        {
+            "name": "@web/dev-server",
+            "version": "1.0.2"
+        },
+        {
+            "name": "@11ty/eleventy",
+            "version": "3.1.8"
+        },
+        {
+            "name": "lite-server",
+            "version": "2.6.1"
+        },
+        {
+            "name": "local-web-server",
+            "version": "5.4.2"
+        },
+        {
+            "name": "sirv-cli",
+            "version": "3.0.1"
+        },
+        {
+            "name": "vite-node",
+            "version": "6.0.0"
+        },
+        {
+            "name": "ava",
+            "version": "8.6.0"
+        },
+        {
+            "name": "tsc-watch",
+            "version": "7.2.1"
+        },
+        {
+            "name": "cpx2",
+            "version": "9.1.1"
+        },
+        {
+            "name": "stylus",
+            "version": "0.64.0"
+        },
+        {
+            "name": "@rspack/dev-server",
+            "version": "2.2.3"
+        }
+    ],
+    "probes": [
+        {
+            "package": "vite",
+            "command": "vite",
+            "args": []
+        },
+        {
+            "package": "vite",
+            "command": "vite",
+            "args": ["build", "--watch"]
+        },
+        {
+            "package": "webpack-cli",
+            "command": "webpack",
+            "args": ["--watch", "--mode", "development"]
+        },
+        {
+            "package": "webpack-dev-server",
+            "command": "webpack",
+            "args": ["serve", "--mode", "development"]
+        },
+        {
+            "package": "rollup",
+            "command": "rollup",
+            "args": ["src/index.js", "--file", "out/rollup.js", "--watch"]
+        },
+        {
+            "package": "rolldown",
+            "command": "rolldown",
+            "args": ["src/index.js", "--file", "out/rolldown.js", "--watch"]
+        },
+        {
+            "package": "esbuild",
+            "command": "esbuild",
+            "args": ["src/index.js", "--bundle", "--outfile=out/esbuild.js", "--watch"]
+        },
+        {
+            "package": "esbuild",
+            "command": "esbuild",
+            "args": ["--servedir=."]
+        },
+        {
+            "package": "typescript",
+            "command": "tsc",
+            "args": ["--watch"]
+        },
+        {
+            "package": "parcel",
+            "command": "parcel",
+            "args": ["index.html"]
+        },
+        {
+            "package": "parcel",
+            "command": "parcel",
+            "args": ["watch", "index.html"]
+        },
+        {
+            "package": "nodemon",
+            "command": "nodemon",
+            "args": ["src/server.js"]
+        },
+        {
+            "package": "tsx",
+            "command": "tsx",
+            "args": ["watch", "src/server.js"]
+        },
+        {
+            "package": "jest",
+            "command": "jest",
+            "args": ["--watchAll", "--rootDir", "tests/jest"]
+        },
+        {
+            "package": "mocha",
+            "command": "mocha",
+            "args": ["--watch", "tests/mocha"]
+        },
+        {
+            "package": "vitest",
+            "command": "vitest",
+            "args": ["--watch", "--root", "tests/vitest"]
+        },
+        {
+            "package": "ava",
+            "command": "ava",
+            "args": ["--watch", "tests/ava/a.mjs"]
+        },
+        {
+            "package": "live-server",
+            "command": "live-server",
+            "args": ["--no-browser"]
+        },
+        {
+            "package": "http-server",
+            "command": "http-server",
+            "args": []
+        },
+        {
+            "package": "serve",
+            "command": "serve",
+            "args": []
+        },
+        {
+            "package": "srvx",
+            "command": "srvx",
+            "args": ["src/srvx.mjs"]
+        },
+        {
+            "package": "sass",
+            "command": "sass",
+            "args": ["--watch", "src/style.scss", "out/sass.css"]
+        },
+        {
+            "package": "@tailwindcss/cli",
+            "command": "tailwindcss",
+            "args": ["-i", "src/style.css", "-o", "out/tailwind.css", "--watch"]
+        },
+        {
+            "package": "postcss-cli",
+            "command": "postcss",
+            "args": ["src/style.css", "-o", "out/postcss.css", "--watch", "--no-map"]
+        },
+        {
+            "package": "chokidar-cli",
+            "command": "chokidar",
+            "args": ["src/**/*.js", "-c", "echo changed"]
+        },
+        {
+            "package": "onchange",
+            "command": "onchange",
+            "args": ["src/**/*.js", "--", "echo", "changed"]
+        },
+        {
+            "package": "browser-sync",
+            "command": "browser-sync",
+            "args": ["start", "--server", "--no-open", "--no-notify"]
+        },
+        {
+            "package": "json-server",
+            "command": "json-server",
+            "args": ["db.json"]
+        },
+        {
+            "package": "concurrently",
+            "command": "concurrently",
+            "args": ["node src/server.js", "node src/server.js"]
+        },
+        {
+            "package": "npm-run-all2",
+            "command": "run-p",
+            "args": ["serve", "serve2"]
+        },
+        {
+            "package": "pm2",
+            "command": "pm2-runtime",
+            "args": ["src/server.js"]
+        },
+        {
+            "package": "@swc/cli",
+            "command": "swc",
+            "args": ["src", "-d", "out/swc", "--watch"]
+        },
+        {
+            "package": "@babel/cli",
+            "command": "babel",
+            "args": ["src", "--out-dir", "out/babel", "--watch"]
+        },
+        {
+            "package": "tsup",
+            "command": "tsup",
+            "args": ["src/index.js", "--watch", "--out-dir", "out/tsup"]
+        },
+        {
+            "package": "tsdown",
+            "command": "tsdown",
+            "args": ["src/index.js", "--watch", "-d", "out/tsdown"]
+        },
+        {
+            "package": "@rspack/cli",
+            "command": "rspack",
+            "args": ["serve"]
+        },
+        {
+            "package": "@rspack/cli",
+            "command": "rspack",
+            "args": ["build", "--watch"]
+        },
+        {
+            "package": "@web/dev-server",
+            "command": "wds",
+            "args": []
+        },
+        {
+            "package": "@11ty/eleventy",
+            "command": "eleventy",
+            "args": ["--serve", "--input", "site"]
+        },
+        {
+            "package": "lite-server",
+            "command": "lite-server",
+            "args": []
+        },
+        {
+            "package": "local-web-server",
+            "command": "ws",
+            "args": []
+        },
+        {
+            "package": "sirv-cli",
+            "command": "sirv",
+            "args": ["."]
+        },
+        {
+            "package": "vite-node",
+            "command": "vite-node",
+            "args": ["--watch", "src/server.js"]
+        },
+        {
+            "package": "tsc-watch",
+            "command": "tsc-watch",
+            "args": ["--onSuccess", "node src/index.js"]
+        },
+        {
+            "package": "cpx2",
+            "command": "cpx",
+            "args": ["src/**/*.css", "out/cpx", "--watch"]
+        },
+        {
+            "package": "stylus",
+            "command": "stylus",
+            "args": ["-w", "src/style.styl", "-o", "out"]
+        }
+    ]
+}
