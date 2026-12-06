@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.8.0](https://github.com/KhaledSaeed18/cliprobe/compare/v1.7.1...v1.8.0) (2026-12-06)
+
+### Features
+
+* **config:** read the run from cliprobe.config.json and accept known findings ([73e6a8d](https://github.com/KhaledSaeed18/cliprobe/commit/73e6a8dac59252af6c3ba12f8e152c19f48f6e30))
+
 ## [1.7.1](https://github.com/KhaledSaeed18/cliprobe/compare/v1.7.0...v1.7.1) (2026-12-06)
 
 ## [1.7.0](https://github.com/KhaledSaeed18/cliprobe/compare/v1.6.1...v1.7.0) (2026-12-02)
