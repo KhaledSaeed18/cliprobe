@@ -22,7 +22,7 @@ cliprobe also tests other programs for some of the same problems: color that ign
 
 **Fits a standard terminal.** The help text fits in 80 columns.
 
-**Other formats.** `--format json`, `--format markdown` and `--format junit` give the same results in a structured form, and `--output-file` writes any of them to a file. The Markdown report is a table, which a screen reader can move through by row and column, and the JSON report suits your own tools.
+**Other formats.** `--format json`, `--format markdown` and `--format junit` give the same results in a structured form, and `--output-file` writes any of them to a file. `--format github` is the human report plus annotations that GitHub lists on the workflow run. The Markdown report is a table, which a screen reader can move through by row and column, and the JSON report suits your own tools.
 
 ## Documentation
 

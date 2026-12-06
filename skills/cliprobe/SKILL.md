@@ -87,7 +87,7 @@ A failed check exits 1, so the step fails. Pin the major version and include the
   run: npx --yes cliprobe@1 --probe watch --probe "list {fixture}" --format markdown --output-file "$GITHUB_STEP_SUMMARY" -- ./dist/cli.js
 ```
 
-`--format markdown --output-file "$GITHUB_STEP_SUMMARY"` puts the report in the job summary while the log keeps the human report; `--format junit --output-file reports/cliprobe.xml` writes JUnit XML for CI test reports. Add `--strict` only when the user wants warnings to fail the build too, and say that a new cliprobe minor release can then add a warning; `--skip <check>` leaves out a check whose warning they accept.
+`--format markdown --output-file "$GITHUB_STEP_SUMMARY"` puts the report in the job summary while the log keeps the human report; `--format junit --output-file reports/cliprobe.xml` writes JUnit XML for CI test reports. With cliprobe 1.9 or later, `--format github` (no output file) prints the report and adds a GitHub annotation for each failure and warning. Add `--strict` only when the user wants warnings to fail the build too, and say that a new cliprobe minor release can then add a warning; `--skip <check>` leaves out a check whose warning they accept.
 
 If the project has, or wants, a `cliprobe.config.json` (cliprobe 1.8 or later), the command, probes and strictness live there and the step is just `npx --yes "cliprobe@^1.8"` plus the format options. In the file, `"command": "node ./dist/cli.js"` is the whole program, so `"probes": ["watch", "list {fixture}"]` don't repeat the script. Its `"accept"` list (`check`, `probe`, `reason`) lets a known failure or warning stay in the report without failing the build; add an entry only when the user decides to accept that finding, never to make a run pass.
 
