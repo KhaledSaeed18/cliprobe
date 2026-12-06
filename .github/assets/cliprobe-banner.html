@@ -1,0 +1,193 @@
+<!doctype html>
+<!--
+  The source of cliprobe-banner.png (2560x1280). To render it again, with Chrome:
+  chrome --headless=new --hide-scrollbars --force-device-scale-factor=2 \
+    --window-size=1280,640 --virtual-time-budget=8000 \
+    --screenshot=.github/assets/cliprobe-banner.png .github/assets/cliprobe-banner.html
+  It loads IBM Plex from Google Fonts, so it needs the network.
+-->
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <title>cliprobe banner</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=IBM+Plex+Sans:wght@400;700&display=block"
+            rel="stylesheet"
+        />
+        <style>
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+            html,
+            body {
+                width: 1280px;
+                height: 640px;
+                overflow: hidden;
+            }
+            body {
+                background: #17203b;
+                color: #e6eaf6;
+                font-family: 'IBM Plex Sans', sans-serif;
+                position: relative;
+            }
+            .left {
+                position: absolute;
+                left: 72px;
+                top: 0;
+                bottom: 0;
+                width: 450px;
+            }
+            h1 {
+                position: absolute;
+                top: 196px;
+                font-size: 75px;
+                font-weight: 700;
+                letter-spacing: -2px;
+                line-height: 1;
+                color: #eef1fb;
+            }
+            .tag {
+                position: absolute;
+                top: 292px;
+                font-size: 25.5px;
+                line-height: 33px;
+                color: #c3cbe2;
+            }
+            .cmd {
+                position: absolute;
+                top: 397px;
+                padding: 13px 19px;
+                border: 1px solid #2f3b5e;
+                border-radius: 7px;
+                background: #141c34;
+                font-family: 'IBM Plex Mono', monospace;
+                font-size: 18.5px;
+                color: #e6eaf6;
+                white-space: pre;
+            }
+            .cmd .p,
+            .cmd .a {
+                color: #7f8bab;
+            }
+            .foot {
+                position: absolute;
+                top: 532px;
+                width: 460px;
+                white-space: nowrap;
+                font-size: 14.6px;
+                line-height: 22.5px;
+                color: #66729a;
+            }
+            .term {
+                position: absolute;
+                left: 548px;
+                top: 34px;
+                width: 800px;
+                height: 572px;
+                background: #0f172b;
+                border: 1px solid #2a3556;
+                border-radius: 9px;
+                overflow: hidden;
+            }
+            .bar {
+                height: 34px;
+                border-bottom: 1px solid #222c49;
+                position: relative;
+            }
+            .bar i {
+                position: absolute;
+                top: 12px;
+                width: 9.5px;
+                height: 9.5px;
+                border-radius: 50%;
+                background: #2c3759;
+            }
+            .bar i:nth-child(1) {
+                left: 17px;
+            }
+            .bar i:nth-child(2) {
+                left: 34px;
+            }
+            .bar i:nth-child(3) {
+                left: 51px;
+            }
+            pre {
+                font-family: 'IBM Plex Mono', monospace;
+                font-size: 13.2px;
+                line-height: 20.3px;
+                padding: 20px 0 0 25px;
+                color: #d5dbee;
+                white-space: pre;
+            }
+            .p {
+                color: #66729a;
+            }
+            .h {
+                color: #f1f4fc;
+                font-weight: 700;
+            }
+            .F {
+                color: #f47174;
+                font-weight: 700;
+            }
+            .P {
+                color: #5fd08a;
+                font-weight: 700;
+            }
+            .W {
+                color: #f0b84a;
+                font-weight: 700;
+            }
+            .S {
+                color: #7f8bab;
+                font-weight: 700;
+            }
+            .e {
+                color: #66729a;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="left">
+            <h1>cliprobe</h1>
+            <p class="tag">Find the terminal bugs that only<br />show up in a pipe.</p>
+            <div class="cmd">
+                <span class="p">$ </span>npx cliprobe -- <span class="a">&lt;command&gt;</span>
+            </div>
+            <p class="foot">
+                Closed pipes, full disks, color leaks, stdin hangs, Ctrl-C,<br />SIGTERM, terminal
+                modes and hostile file names.<br />Evidence, never a score. Zero dependencies.
+            </p>
+        </div>
+        <div class="term">
+            <div class="bar"><i></i><i></i><i></i></div>
+            <pre><span class="p">$</span> npx cliprobe -- tsx
+
+<span class="h">closed-pipe</span>
+  <span class="F">FAIL</span>   tsx --version  crashed when stdout was closed (exit 0 -&gt; 1)
+                        <span class="e">Error: write EPIPE (at …/tsx/dist/cli.mjs:53:36962)</span>
+  <span class="P">PASS</span>   tsx --help     exited quietly
+
+<span class="h">write-error</span>
+  <span class="W">WARN</span>   tsx --version  crashed with a stack trace when a write to …
+  <span class="W">WARN</span>   tsx --help     exited 0 though every write to stdout failed …
+
+<span class="h">color</span>
+  <span class="P">PASS</span>   tsx --version  no color in a pipe or in a terminal
+  <span class="F">FAIL</span>   tsx --help     printed color codes into a pipe
+                        <span class="e">stdout line 5: \x1b[1mUsage:\x1b[22m</span>
+
+<span class="h">stdin</span>
+  <span class="P">PASS</span>   tsx --version  finished without waiting for stdin
+  <span class="P">PASS</span>   tsx --help     finished without waiting for stdin
+
+<span class="h">ctrl-c</span>
+  <span class="S">SKIP</span>   tsx            needs a probe that keeps running, such as a …
+
+2 failed, 2 warned, 8 passed, 5 skipped</pre>
+        </div>
+    </body>
+</html>

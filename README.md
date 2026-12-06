@@ -31,7 +31,7 @@ npx cliprobe -- tsx
 ```
 
 ```
-cliprobe 1.7.0: closed-pipe, write-error, color, pipe-escapes, stdin, ctrl-c, sigterm, restore, control-chars checks for tsx
+cliprobe 1.11.0: closed-pipe, write-error, slow-pipe, color, pipe-escapes, stdin, ctrl-c, sigterm, restore, control-chars checks for tsx
 
 closed-pipe
   FAIL   tsx --version  crashed when stdout was closed (exit 0 -> 1)
@@ -42,6 +42,10 @@ write-error
   WARN   tsx --version  crashed with a stack trace when a write to stdout failed (exit 1)
                         Error: ENOSPC: no space left on device, write (at node_modules/tsx/dist/cli.mjs:53:36962)
   WARN   tsx --help     exited 0 though every write to stdout failed (no space left on device), so `> file` on a full disk looks like success
+
+slow-pipe
+  SKIP   tsx --version  wrote 27 bytes to stdout, which a pipe holds whole (64 KiB), so none can be lost
+  SKIP   tsx --help     wrote 26175 bytes to stdout, which a pipe holds whole (64 KiB), so none can be lost
 
 color
   PASS   tsx --version  no color in a pipe or in a terminal
@@ -69,7 +73,7 @@ restore
 control-chars
   SKIP   tsx            no {fixture} in the arguments; add a probe that takes a path, e.g. --probe "ls {fixture}"
 
-2 failed, 2 warned, 8 passed, 3 skipped
+2 failed, 2 warned, 8 passed, 5 skipped
 ```
 
 <sub>tsx 4.23.15 on Linux, run offline in a container in December 2026. On macOS, write-error is skipped.</sub>
@@ -78,7 +82,7 @@ control-chars
 
 When a program's output goes into a reader that stops early (`| head`, `grep -q`, a closed agent pipe), its next write to stdout fails. A well-behaved program exits quietly. Many Node.js CLIs instead crash with `Error: write EPIPE`, a stack trace, and exit code 1. That breaks scripts running under `set -o pipefail` and confuses agents that read stderr.
 
-In a census of the 100 most-downloaded npm packages that ship a command (119 commands, run offline in a throwaway container), **9 crashed this way every time**: esbuild, browserslist, update-browserslist-db, autoprefixer, husky, tsconfck, ts-jest, rolldown, and tsx on `--version`. Since then esbuild, browserslist and autoprefixer have fixed it; the other six still crash at their December 2026 versions. The best-known existing CLI auditor rated the first 8 as passing its SIGPIPE check. The same census found two commands that print color codes into a pipe (`giget --help`, `tsx --help`), five whose `--help` or `--version` waits for stdin (he, cssesc, ansi-html, webpack and webpack-dev-server), and no false failures: every `FAIL` reproduced by hand. (A census of `--help` and `--version` can't exercise ctrl-c, sigterm or control-chars, which need a command that keeps running or takes a path; their fixtures and real-tool tests are in `test/`.) The census is repeatable: [`census/`](https://github.com/KhaledSaeed18/cliprobe/tree/main/census) pins the packages, runs them offline with one command, and keeps [the latest results](https://github.com/KhaledSaeed18/cliprobe/blob/main/census/results/top-100.md).
+In a census of the 100 most-downloaded npm packages that ship a command (119 commands, run offline in a throwaway container), **9 crashed this way every time**: esbuild, browserslist, update-browserslist-db, autoprefixer, husky, tsconfck, ts-jest, rolldown, and tsx on `--version`. Since then esbuild, browserslist and autoprefixer have fixed it; the other six still crash at their December 2026 versions. The best-known existing CLI auditor rated the first 8 as passing its SIGPIPE check. The same census found two commands that print color codes into a pipe (`giget --help`, `tsx --help`), five whose `--help` or `--version` waits for stdin (he, cssesc, ansi-html, webpack and webpack-dev-server), and no false failures: every `FAIL` reproduced by hand. (A census of `--help` and `--version` can't exercise slow-pipe, ctrl-c, sigterm or control-chars, which need a command that prints a lot, keeps running or takes a path; their fixtures and real-tool tests are in `test/`.) The census is repeatable: [`census/`](https://github.com/KhaledSaeed18/cliprobe/tree/main/census) pins the packages, runs them offline with one command, and keeps [the latest results](https://github.com/KhaledSaeed18/cliprobe/blob/main/census/results/top-100.md).
 
 The other checks cover the rest of what goes wrong between a program and the thing reading it: output lost on a full disk while the program exits 0, color codes leaking into logs and agent transcripts, Ctrl-C that is ignored or ends in a stack trace, child processes left running after `kill` or `docker stop`, a terminal left with a hidden cursor or no line wrapping after Ctrl-C, and file names that can send escape sequences to your terminal.
 
@@ -98,7 +102,7 @@ The other checks cover the rest of what goes wrong between a program and the thi
 - [JSON output](#json-output)
 - [In your test suite](#in-your-test-suite)
 - [Stability](#stability)
-- [Checks](#checks): [closed-pipe](#closed-pipe), [write-error](#write-error), [color](#color), [pipe-escapes](#pipe-escapes), [stdin](#stdin), [ctrl-c](#ctrl-c), [sigterm](#sigterm), [restore](#restore), [control-chars](#control-chars), [info checks](#info-checks)
+- [Checks](#checks): [closed-pipe](#closed-pipe), [write-error](#write-error), [slow-pipe](#slow-pipe), [color](#color), [pipe-escapes](#pipe-escapes), [stdin](#stdin), [ctrl-c](#ctrl-c), [sigterm](#sigterm), [restore](#restore), [control-chars](#control-chars), [info checks](#info-checks)
 - [Fixing a failure in a Node.js CLI](#fixing-a-failure-in-a-nodejs-cli)
 - [Agent skill](#agent-skill)
 - [Safety](#safety)
@@ -350,7 +354,7 @@ From 1.0, cliprobe follows semantic versioning, and these hold for every 1.x rel
 
 ## Checks
 
-A default run does the nine checks below: closed-pipe, write-error, color, pipe-escapes, stdin, ctrl-c, sigterm, restore and control-chars. Each one reports evidence, never a score. Two info checks, startup and baseline, run only when you name them with `--check`.
+A default run does the ten checks below: closed-pipe, write-error, slow-pipe, color, pipe-escapes, stdin, ctrl-c, sigterm, restore and control-chars. Each one reports evidence, never a score. Two info checks, startup and baseline, run only when you name them with `--check`.
 
 A command that keeps running, such as a server, a watcher or a full-screen program, is what ctrl-c, sigterm and restore need. Give it after the command, or add it with `--probe` to keep the `--version` and `--help` probes in the same run; ctrl-c and sigterm only run the probes you name, and control-chars only those with `{fixture}`, so one run covers every check:
 
@@ -384,6 +388,20 @@ cliprobe runs the command twice: once normally, then with stdout set to `/dev/fu
 | `SKIP`  | Wrote nothing to stdout for this invocation (or before the timeout), or the system has no `/dev/full` (macOS)               |
 
 The check is new in 1.7 and only warns. The December 2026 census shows why it should stay that way for now: of the 157 `--help` and `--version` runs of the top 100 npm commands that print something, 138 warned. 119 exited 0 with their output lost, among them esbuild, eslint, prettier and `tsc`, and 19 crashed with a stack trace; only 19, such as pnpm and uuid, reported the error and exited non-zero. Every one checked by hand was real (`esbuild --version > /dev/full; echo $?` prints 0), so the warning is true, but a check that most tools would fail is not one to gate a build on yet. It runs on Linux only, since macOS has no `/dev/full`; run it in CI on a Linux runner, or in a container.
+
+### slow-pipe
+
+cliprobe runs the command with stdout in a file, where every write completes at once, then with stdout in a pipe that nobody reads until the program exits (or half a second passes), as a pager, a slow consumer or a busy log collector does. A pipe holds 64 KiB; what a program writes beyond that waits until the reader takes some. A program that exits while output is still waiting loses it, and the reader gets the first 64 KiB and an exit code of 0. In Node.js that is `process.exit()` right after a large `console.log` or `process.stdout.write`: `my-cli list --json | jq` fails on JSON cut off in the middle, only in a pipe and only once the output is large. Results:
+
+| Verdict | Meaning                                                                                                                                                                   |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PASS`  | Every byte arrived through the slowly read pipe                                                                                                                           |
+| `WARN`  | The pipe got only the start of the output (the evidence is the byte where it stopped), or the program hung                                                                |
+| `SKIP`  | Wrote nothing, or less than 64 KiB, which a pipe holds whole; wrote more than 64 MiB; kept running; or wrote something different on every run, so nothing can be compared |
+
+The check is new in 1.11 and only warns. `--help` and `--version` rarely print 64 KiB, so it mostly judges the probes you write: give it the command that prints your largest output, such as `--probe "list --json"`. Before it warns, it runs the command into a file once more and compares, so a program whose output changes between runs is skipped, never blamed.
+
+The census of `--help` and `--version` says nothing here: all 240 runs printed less than 64 KiB. So it was tried on 15 commands from the same packages doing real work with larger output (parsing, formatting, converting and listing). 12 passed, among them acorn, prettier, marked, js-yaml, json5 and `npm ls --all`. 3 warned, he, jsesc and cssesc, each confirmed by hand with a plain shell pipe: `jsesc "$text" | (sleep 1; wc -c)` prints 65536 for 84002 bytes of output, and exits 0. All three end with `process.exit(0)`.
 
 ### color
 
@@ -498,6 +516,16 @@ process.stdout.on('error', (error) => {
   console.error(`my-cli: cannot write output: ${error.message}`);
   process.exit(1);
 });
+```
+
+**slow-pipe:** don't call `process.exit()` while output may still be on its way to a pipe. Set the exit code and let the program end, or exit from the last write's callback:
+
+```js
+process.stdout.write(output);
+process.exitCode = 1; // instead of process.exit(1)
+
+// or, when the program must stop here:
+process.stdout.write(output, () => process.exit(1));
 ```
 
 The same handler catches writes made with `console.log`, which otherwise drops a failed write silently and lets the program exit 0.
