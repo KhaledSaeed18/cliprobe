@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.11.0](https://github.com/KhaledSaeed18/cliprobe/compare/v1.10.0...v1.11.0) (2026-12-06)
+
+### Features
+
+* **slow-pipe:** warn when the end of the output is lost in a slowly read pipe ([00759ba](https://github.com/KhaledSaeed18/cliprobe/commit/00759baaa18a4aca469a615a0f1cd9f96e5179dd))
+
 ## [1.10.0](https://github.com/KhaledSaeed18/cliprobe/compare/v1.9.0...v1.10.0) (2026-12-06)
 
 ### Features
