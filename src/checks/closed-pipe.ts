@@ -27,7 +27,8 @@ const newWriteError = (base: RunResult, closed: RunResult): boolean =>
  * to compare with, but a crash once stdout is closed is still a crash.
  */
 export function judgeLongRunning(base: RunResult, closed: RunResult): Judgement {
-    // Calibrated 2026-11-12: 9 of 38 watch and serve probes crashed, each reproduced by hand, none falsely.
+    // Calibrated 2026-11-12 on 38 watch and serve probes, none flagged falsely. The census in
+    // census/watch repeats it: on 2026-12-06, 20 of 46 crashed, each reproduced by hand.
     if (!closed.timedOut && newWriteError(base, closed)) {
         return {
             verdict: 'fail',
