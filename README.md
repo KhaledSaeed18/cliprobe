@@ -130,6 +130,7 @@ npx cliprobe --probe "watch app.ts" -- tsx   # adds a probe: --version, --help a
 npx cliprobe -- node ./dist/cli.js list   # test your own CLI before publishing
 npx cliprobe --json -- <command>          # machine-readable results
 npx cliprobe --format junit -o report.xml -- <command>   # JUnit file for CI; human report on stdout
+npx cliprobe --format github -- <command>   # in GitHub Actions: the report, plus an annotation per finding
 npx cliprobe -- ls {fixture}              # {fixture}: a directory of hostile file names
 npx cliprobe --bare -- htop               # the command alone: a REPL, a full-screen program, a server
 npx cliprobe --check startup,baseline -- node ./dist/cli.js   # info checks, only when named
@@ -145,7 +146,7 @@ npx cliprobe                              # no command: the run in cliprobe.conf
 | `--check <name>`             | Run only this check; repeat it or use commas for several                                                                                                                                                                                                                                     |
 | `--skip <name>`              | Leave this check out; repeat it or use commas for several                                                                                                                                                                                                                                    |
 | `--strict`                   | Exit 1 on a warning too, not only on a failure                                                                                                                                                                                                                                               |
-| `--format <name>`            | Output format: `human` (default), `json`, `markdown` (a GitHub job summary or PR comment) or `junit` (XML for CI test reports)                                                                                                                                                               |
+| `--format <name>`            | Output format: `human` (default), `json`, `markdown` (a GitHub job summary or PR comment), `junit` (XML for CI test reports) or `github` (the human report, then an annotation for each failure and warning, for a GitHub Actions step)                                                      |
 | `--json`                     | Same as `--format json`                                                                                                                                                                                                                                                                      |
 | `-o`, `--output-file <path>` | Write the `--format` report to a file (replaced atomically, keeping its mode and following symlinks, with parent folders created; a FIFO, `/dev/stdout` or `/dev/fd/N` is written in place); the human report still prints. For a path that starts with `-`, write `-o=<path>` or `./<path>` |
 | `--timeout <ms>`             | Kill a probe after this long (default 15000, at most 2147483647, about 24 days); a command still running then is judged on what it did so far                                                                                                                                                |
@@ -229,6 +230,15 @@ A failed check exits 1, so the step fails. Warnings don't fail it unless you add
   run: npx --yes cliprobe@1 --format markdown --output-file "$GITHUB_STEP_SUMMARY" -- node ./dist/cli.js
 ```
 
+To see each finding on the workflow run and on the pull request's checks, without opening the log, use `--format github`. It prints the human report, then a GitHub annotation for every result that needs attention: an error for a `FAIL` or could-not-run (and for a `WARN` under `--strict`), a warning for a `WARN`, and a notice for a finding the [config file accepts](#accepted-findings).
+
+```yaml
+- name: Check the CLI for terminal-edge bugs
+  run: npx --yes "cliprobe@^1.9" --format github -- node ./dist/cli.js
+```
+
+The report quotes the program under test, and GitHub reads a workflow command from any log line that starts with `::`. So cliprobe prints the report with command processing stopped (`::stop-commands::`) behind a random token, and escapes every annotation onto one line: a program can't use cliprobe's output to forge an annotation or run another workflow command.
+
 With a [config file](#config-file) in the repository, the step needs no probes of its own; ask for 1.8 or later, the first version that reads it:
 
 ```yaml
@@ -290,7 +300,7 @@ From 1.0, cliprobe follows semantic versioning, and these hold for every 1.x rel
 - **Names and exit codes.** Check names, verdicts, options, config file keys and exit codes stay as they are.
 - **`--strict` opts out of the first promise.** It fails on warnings, so a new warning in a minor release can fail your build. Pin an exact version (`cliprobe@1.7.0`) if that matters, or `--skip` the check.
 - **JSON.** `schemaVersion` stays `1`. Fields are only added, never removed, renamed or given a new type.
-- **Not covered.** The wording of `reason` and `evidence`, and the human and Markdown output, are for people and may change. Match on `check` and `verdict`, not on text.
+- **Not covered.** The wording of `reason` and `evidence`, and the human, Markdown and `github` output, are for people and may change. Match on `check` and `verdict`, not on text.
 
 ## Checks
 
