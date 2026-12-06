@@ -1,6 +1,6 @@
 {
     "name": "cliprobe",
-    "version": "1.11.0",
+    "version": "1.11.1",
     "description": "Black-box test any command-line program for terminal-edge bugs: crashes on a closed pipe (| head), output lost on a full disk while exiting 0, output cut short when a pipe is read slowly, color and control codes leaking into pipes, hangs waiting on stdin, broken Ctrl-C handling, child processes left running after SIGTERM, a terminal left broken after Ctrl-C, and control characters from file names reaching your terminal.",
     "type": "module",
     "bin": {
