@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.12.0](https://github.com/KhaledSaeed18/cliprobe/compare/v1.11.4...v1.12.0) (2026-12-18)
+
+### Features
+
+* add the hangup check, for programs that outlive their terminal ([c422ecf](https://github.com/KhaledSaeed18/cliprobe/commit/c422ecf4e89b5e6b8bb03e1b3d8a5e7708f1bcab))
+
 ## [1.11.4](https://github.com/KhaledSaeed18/cliprobe/compare/v1.11.3...v1.11.4) (2026-12-18)
 
 ### Bug Fixes
