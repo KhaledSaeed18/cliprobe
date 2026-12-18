@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
     killAll,
+    parsePsEnv,
     parsePsTable,
+    pidsWithHome,
     type ProcessInfo,
     processTable,
     processTableAsync,
@@ -105,6 +107,40 @@ describe('the process table', () => {
         const missing = 'cliprobe-no-such-ps-xyz';
         expect(processTable('darwin', missing)).toEqual([]);
         expect(await processTableAsync('darwin', missing)).toEqual([]);
+    });
+});
+
+describe('processes that inherited a run environment', () => {
+    it('are found in ps -E output by the exact temporary HOME or TMPDIR', () => {
+        const out = [
+            '  10 node a.js PATH=/bin HOME=/tmp/cliprobe-abc LANG=C',
+            '  11 node b.js HOME=/tmp/cliprobe-abcd',
+            '  12 node /tmp/cliprobe-abc/x.js HOME=/Users/me',
+            '  13 node c.js TMPDIR=/tmp/cliprobe-abc',
+            '',
+        ].join('\n');
+        expect(parsePsEnv(out, '/tmp/cliprobe-abc')).toEqual([10, 13]);
+    });
+
+    it('are found in a /proc tree, skipping what cannot be read', () => {
+        const root = mkdtempSync(join(tmpdir(), 'cliprobe-proc-'));
+        const entry = (name: string, environ?: string): void => {
+            mkdirSync(join(root, name));
+            if (environ !== undefined) writeFileSync(join(root, name, 'environ'), environ);
+        };
+        try {
+            entry('7', 'PATH=/bin\0HOME=/tmp/cliprobe-abc\0');
+            entry('8', 'HOME=/tmp/cliprobe-other\0');
+            entry('9');
+            entry('self', 'HOME=/tmp/cliprobe-abc\0');
+            expect(pidsWithHome('/tmp/cliprobe-abc', 'linux', root)).toEqual([7]);
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+
+    it('are none when ps cannot run', () => {
+        expect(pidsWithHome('/tmp/x', 'darwin', '/proc', 'cliprobe-no-such-ps-xyz')).toEqual([]);
     });
 });
 

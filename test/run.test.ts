@@ -142,6 +142,15 @@ describe('run after the program exits', () => {
         expect(running(endsWith('run-detached'))).toEqual([]);
     });
 
+    it('kills a detached child of a program that exits before the first snapshot', async () => {
+        const r = await run(node, [fixture('detaches-and-exits')], { timeout: 10_000 });
+        expect(r.exitCode).toBe(0);
+        expect(r.leftRunning?.map((m) => m.command.split(' // ')[1])).toEqual([
+            'run-quick-detached',
+        ]);
+        expect(running(endsWith('run-quick-detached'))).toEqual([]);
+    });
+
     it('returns at the exit, not when a child that holds stdout is killed at the timeout', async () => {
         const r = await run(node, [fixture('holds-stdout')], { timeout: 10_000 });
         expect(r.timedOut).toBe(false);

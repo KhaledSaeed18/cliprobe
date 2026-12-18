@@ -163,6 +163,59 @@ export function processTableAsync(
     });
 }
 
+/** Whether an environment has the run's own HOME or TMPDIR, a folder no other run uses. */
+const isRunEnv = (entries: readonly string[], dir: string): boolean =>
+    entries.includes(`HOME=${dir}`) || entries.includes(`TMPDIR=${dir}`);
+
+/** PIDs whose environment, after the command line, has the run's folder: `ps -E` output. */
+export function parsePsEnv(out: string, dir: string): number[] {
+    return out
+        .split('\n')
+        .map((line) => line.trim().split(' '))
+        .filter((words) => isRunEnv(words, dir))
+        .map((words) => Number(words[0]));
+}
+
+/**
+ * The PIDs of the processes that inherited a run's environment, known by its
+ * temporary HOME. That finds a child in a session of its own whose parent exited
+ * before any snapshot linked the two. A process that replaced its environment is
+ * missed, and so is one of Apple's own binaries, whose environment macOS hides.
+ */
+export function pidsWithHome(
+    dir: string,
+    platform: NodeJS.Platform = process.platform,
+    root = '/proc',
+    ps = 'ps'
+): number[] {
+    if (platform !== 'linux') {
+        try {
+            const args = ['-A', '-E', '-ww', '-o', 'pid=,args='];
+            return parsePsEnv(
+                execFileSync(ps, args, {
+                    encoding: 'utf8',
+                    env: PS_ENV,
+                    maxBuffer: 64 * 1024 * 1024,
+                    stdio: ['ignore', 'pipe', 'ignore'],
+                }),
+                dir
+            );
+        } catch {
+            return [];
+        }
+    }
+    return readdirSync(root)
+        .filter((entry) => /^\d+$/.test(entry))
+        .filter((entry) => {
+            try {
+                return isRunEnv(readFileSync(`${root}/${entry}/environ`, 'utf8').split('\0'), dir);
+            } catch {
+                return false; // another user's process, or it exited while we looked
+            }
+        })
+        .map(Number);
+}
+
 /**
  * What one run started, followed by parent PID as well as by process group: a
  * child in its own group or session (Node's `detached`, setsid, daemons) leaves
@@ -193,6 +246,12 @@ export class ProcessTree {
     /** Records the program's descendants from a snapshot taken while it runs. */
     record(table: readonly ProcessInfo[]): void {
         for (const p of this.running(table)) this.#seen.set(p.pid, p.start);
+    }
+
+    /** Records processes known to be the run's by other means than their parent or group. */
+    adopt(table: readonly ProcessInfo[], pids: readonly number[]): void {
+        const known = new Set(pids);
+        for (const p of table) if (known.has(p.pid)) this.#seen.set(p.pid, p.start);
     }
 
     /**
