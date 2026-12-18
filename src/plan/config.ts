@@ -55,7 +55,8 @@ const isStrings = (value: unknown): value is string[] =>
 export function parseConfig(text: string, path: string): Config {
     let json: unknown;
     try {
-        json = JSON.parse(text);
+        // Some editors, mostly on Windows, start a UTF-8 file with a byte order mark.
+        json = JSON.parse(text.charCodeAt(0) === 0xfeff ? text.slice(1) : text);
     } catch (error) {
         const why = error instanceof Error ? error.message : String(error);
         throw new UsageError(`${path}: not valid JSON (${why})`);
