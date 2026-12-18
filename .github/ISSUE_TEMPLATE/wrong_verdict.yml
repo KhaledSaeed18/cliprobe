@@ -25,6 +25,7 @@ body:
         - stdin
         - ctrl-c
         - sigterm
+        - hangup
         - restore
         - control-chars
         - startup

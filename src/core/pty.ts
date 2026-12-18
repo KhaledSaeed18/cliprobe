@@ -11,6 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { onInterrupt } from './interrupt.ts';
+import type { GroupMember } from './group.ts';
 import { run } from './run.ts';
 
 /**
@@ -150,6 +151,11 @@ export interface PtyOptions {
      * a terminal that stays open, instead of one that reads a single EOF.
      */
     input?: { data: string; afterMs: number };
+    /**
+     * Close the terminal after a delay, as closing its window does, then give what ran
+     * in it `graceMs` to end. Until then stdin stays open, as with `input`.
+     */
+    hangup?: { afterMs: number; graceMs: number };
     /** Read the terminal's settings before and after the program, for settingsOff. */
     settings?: boolean;
 }
@@ -173,6 +179,15 @@ export interface PtyResult {
     /** When `options.input` was typed, in milliseconds after start; absent if the program exited first. */
     inputSentMs?: number;
     /**
+     * With `options.hangup`: when the terminal was closed, in milliseconds after start;
+     * absent if the program exited first.
+     */
+    closedMs?: number;
+    /** With `options.hangup`: the program itself was still running `graceMs` after the close. */
+    survived?: boolean;
+    /** What else it started was still running then, or after it exited. All are killed. */
+    leftRunning: GroupMember[];
+    /**
      * With `options.settings`: the watched terminal settings the program switched off
      * and left off (see settingsOff). Absent when they couldn't be read, as when the
      * program was still running at the timeout.
@@ -190,7 +205,7 @@ export interface PtyResult {
 export async function runPty(
     command: string,
     args: readonly string[],
-    { timeout, env = {}, input, settings = false }: PtyOptions
+    { timeout, env = {}, input, hangup, settings = false }: PtyOptions
 ): Promise<PtyResult> {
     const support = ptySupport();
     if (!support.ok) throw new Error(`no PTY: ${support.reason}`);
@@ -211,7 +226,7 @@ export async function runPty(
         keyboard = undefined;
     };
     const start = performance.now();
-    if (input) {
+    if (input || hangup) {
         // script(1) types what arrives on its stdin into the terminal. BSD script
         // refuses a socket there, and on macOS both Node's pipes and FIFOs are
         // sockets, so a real pipe from cat feeds it. cliprobe holds the FIFO open
@@ -227,11 +242,13 @@ export async function runPty(
             ...argv,
         ];
         launcher = '/bin/sh';
-        typeTimer = setTimeout(() => {
-            if (programState(pidFile) !== 'running') return;
-            inputSentMs = Math.round(performance.now() - start);
-            if (keyboard !== undefined) writeSync(keyboard, input.data);
-        }, input.afterMs);
+        if (input) {
+            typeTimer = setTimeout(() => {
+                if (programState(pidFile) !== 'running') return;
+                inputSentMs = Math.round(performance.now() - start);
+                if (keyboard !== undefined) writeSync(keyboard, input.data);
+            }, input.afterMs);
+        }
         // BSD script waits for EOF on its stdin even after the program exits, so
         // once the program is gone, end the keyboard: cat exits, then script.
         watchTimer = setInterval(() => {
@@ -248,7 +265,18 @@ export async function runPty(
             // The program has its own session, so killing script's group misses it, and
             // one that ignores SIGHUP would outlive script. Its group is part of the run.
             extraGroup: () => programGroup(pidFile),
+            // script(1) holds the terminal open, so killing it (and the sh and cat in its
+            // group, not the program, which has its own session) closes the terminal: the
+            // kernel sends SIGHUP, stdin ends and, on Linux, writing to the terminal fails.
+            ...(hangup
+                ? {
+                      signal: { name: 'SIGKILL', afterMs: hangup.afterMs } as const,
+                      leftoversMs: hangup.graceMs,
+                  }
+                : {}),
         });
+        const pid = programGroup(pidFile);
+        const left = result.leftRunning ?? [];
         return {
             output: cleanPtyOutput(result.stdout, support.flavor),
             exitCode: result.exitCode,
@@ -257,6 +285,10 @@ export async function runPty(
             scriptStderr: result.stderr,
             truncated: result.stdoutBytes > result.stdout.length,
             ...(inputSentMs === undefined ? {} : { inputSentMs }),
+            ...(result.signalSentMs === undefined
+                ? {}
+                : { closedMs: result.signalSentMs, survived: left.some((p) => p.pid === pid) }),
+            leftRunning: left.filter((p) => p.pid !== pid),
             ...readSettings(settingsFile, result.timedOut),
         };
     } finally {

@@ -80,6 +80,7 @@
                 "stdin",
                 "ctrl-c",
                 "sigterm",
+                "hangup",
                 "restore",
                 "control-chars",
                 "startup",
@@ -274,6 +275,22 @@
                         "properties": {
                             "details": {
                                 "$ref": "#/$defs/details.sigterm"
+                            }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "properties": {
+                            "check": {
+                                "const": "hangup"
+                            }
+                        }
+                    },
+                    "then": {
+                        "properties": {
+                            "details": {
+                                "$ref": "#/$defs/details.hangup"
                             }
                         }
                     }
@@ -662,6 +679,29 @@
                 "stderrAfter": {
                     "type": "string",
                     "description": "The last 2000 characters it printed to stderr after SIGTERM."
+                }
+            }
+        },
+        "details.hangup": {
+            "type": "object",
+            "description": "The run whose terminal is closed after 1 s. Added in 1.12.",
+            "required": ["closedAfterMs", "survived", "leftRunning"],
+            "properties": {
+                "closedAfterMs": {
+                    "type": ["integer", "null"],
+                    "minimum": 0,
+                    "description": "When the terminal was closed, in ms after start; null if the program had already exited."
+                },
+                "survived": {
+                    "type": ["boolean", "null"],
+                    "description": "Whether the program itself was still running 3 s later; null if the terminal was not closed."
+                },
+                "leftRunning": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": "Command lines of the other processes it started that were still running then, in its group or in another group or session."
                 }
             }
         },
