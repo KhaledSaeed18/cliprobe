@@ -177,43 +177,56 @@ export function parsePsEnv(out: string, dir: string): number[] {
 }
 
 /**
- * The PIDs of the processes that inherited a run's environment, known by its
+ * The processes of `table` that may be orphans of a run started at `since` (epoch
+ * milliseconds). Reading every environment is slow on macOS, where an orphan always
+ * goes to launchd (PID 1) and ps gives a start time, so there only those are left,
+ * usually none. Linux reads /proc quickly, and may give an orphan another parent.
+ */
+export function possibleOrphans(
+    table: readonly ProcessInfo[],
+    since: number,
+    platform: NodeJS.Platform = process.platform
+): ProcessInfo[] {
+    if (platform === 'linux') return [...table];
+    // lstart has whole seconds; a second more allows for rounding.
+    return table.filter((p) => p.ppid === 1 && !(Date.parse(p.start) < since - 2000));
+}
+
+/**
+ * The PIDs among `candidates` that inherited a run's environment, known by its
  * temporary HOME. That finds a child in a session of its own whose parent exited
  * before any snapshot linked the two. A process that replaced its environment is
  * missed, and so is one of Apple's own binaries, whose environment macOS hides.
  */
 export function pidsWithHome(
     dir: string,
+    candidates: readonly ProcessInfo[],
     platform: NodeJS.Platform = process.platform,
     root = '/proc',
     ps = 'ps'
 ): number[] {
+    if (candidates.length === 0) return [];
+    const pids = candidates.map((p) => p.pid);
     if (platform !== 'linux') {
         try {
-            const args = ['-A', '-E', '-ww', '-o', 'pid=,args='];
-            return parsePsEnv(
-                execFileSync(ps, args, {
-                    encoding: 'utf8',
-                    env: PS_ENV,
-                    maxBuffer: 64 * 1024 * 1024,
-                    stdio: ['ignore', 'pipe', 'ignore'],
-                }),
-                dir
-            );
+            const args = ['-E', '-ww', '-o', 'pid=,args=', '-p', pids.join(',')];
+            const out = execFileSync(ps, args, {
+                encoding: 'utf8',
+                env: PS_ENV,
+                stdio: ['ignore', 'pipe', 'ignore'],
+            });
+            return parsePsEnv(out, dir);
         } catch {
             return [];
         }
     }
-    return readdirSync(root)
-        .filter((entry) => /^\d+$/.test(entry))
-        .filter((entry) => {
-            try {
-                return isRunEnv(readFileSync(`${root}/${entry}/environ`, 'utf8').split('\0'), dir);
-            } catch {
-                return false; // another user's process, or it exited while we looked
-            }
-        })
-        .map(Number);
+    return pids.filter((pid) => {
+        try {
+            return isRunEnv(readFileSync(`${root}/${pid}/environ`, 'utf8').split('\0'), dir);
+        } catch {
+            return false; // another user's process, or it exited while we looked
+        }
+    });
 }
 
 /**

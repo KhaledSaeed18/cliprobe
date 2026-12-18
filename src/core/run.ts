@@ -6,6 +6,7 @@ import {
     type GroupMember,
     killAll,
     pidsWithHome,
+    possibleOrphans,
     type ProcessInfo,
     processTable,
     processTableAsync,
@@ -221,17 +222,16 @@ export function run(
         };
         /** Kills everything the run started, from a fresh look at the process table. */
         const killRun = (): void => {
-            if (!tree) return;
-            adoptOrphans();
-            killAll(tree.running(processTable()), groups());
+            if (tree) killAll(tree.running(lookForOrphans(processTable())), groups());
         };
+        const since = Date.now();
         /**
-         * Finds what no snapshot linked to the program, by the temporary HOME it
-         * inherited: a detached child of a program that exited right after starting it.
+         * Finds in `table` what no snapshot linked to the program, by the temporary HOME
+         * it inherited: a detached child of a program that exited right after starting it.
          */
-        const adoptOrphans = (): void => {
-            const pids = pidsWithHome(dir);
-            if (pids.length > 0) tree?.adopt(processTable(), pids);
+        const lookForOrphans = (table: ProcessInfo[]): ProcessInfo[] => {
+            tree?.adopt(table, pidsWithHome(dir, possibleOrphans(table, since)));
+            return table;
         };
         // If cliprobe itself is stopped, nothing it started may outlive it.
         const unregister = onInterrupt(() => {
@@ -407,10 +407,10 @@ export function run(
             proc.stdin?.destroy();
             void (async () => {
                 if (tree) {
-                    adoptOrphans();
                     const left = await watchLeftovers(
                         tree,
-                        timedOut || overflowed ? 0 : leftoversMs
+                        timedOut || overflowed ? 0 : leftoversMs,
+                        lookForOrphans(processTable())
                     );
                     killAll(left, groups());
                     leftRunning = left.map((p) => ({ pid: p.pid, command: p.command }));
@@ -468,11 +468,15 @@ function spawnMessage(command: string, error: unknown): string {
 /**
  * Waits up to `ms` for what the program left running to finish on its own, as
  * children stopped by their parent take a moment to exit, and returns what is
- * still running then.
+ * still running then. `first` is the process table at the exit.
  */
-async function watchLeftovers(tree: ProcessTree, ms: number): Promise<ProcessInfo[]> {
+async function watchLeftovers(
+    tree: ProcessTree,
+    ms: number,
+    first: readonly ProcessInfo[]
+): Promise<ProcessInfo[]> {
     const deadline = performance.now() + ms;
-    let left = tree.running(processTable());
+    let left = tree.running(first);
     while (left.length > 0 && performance.now() < deadline) {
         await delay(LEFTOVER_POLL_MS);
         left = tree.running(processTable());
