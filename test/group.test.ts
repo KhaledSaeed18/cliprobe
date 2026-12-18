@@ -8,6 +8,7 @@ import {
     parsePsEnv,
     parsePsTable,
     pidsWithHome,
+    possibleOrphans,
     type ProcessInfo,
     processTable,
     processTableAsync,
@@ -132,15 +133,30 @@ describe('processes that inherited a run environment', () => {
             entry('7', 'PATH=/bin\0HOME=/tmp/cliprobe-abc\0');
             entry('8', 'HOME=/tmp/cliprobe-other\0');
             entry('9');
-            entry('self', 'HOME=/tmp/cliprobe-abc\0');
-            expect(pidsWithHome('/tmp/cliprobe-abc', 'linux', root)).toEqual([7]);
+            const table = [proc(7, 1, 7), proc(8, 1, 8), proc(9, 1, 9), proc(10, 1, 10)];
+            expect(pidsWithHome('/tmp/cliprobe-abc', table, 'linux', root)).toEqual([7]);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
     });
 
     it('are none when ps cannot run', () => {
-        expect(pidsWithHome('/tmp/x', 'darwin', '/proc', 'cliprobe-no-such-ps-xyz')).toEqual([]);
+        const table = [proc(7, 1, 7)];
+        const missing = 'cliprobe-no-such-ps-xyz';
+        expect(pidsWithHome('/tmp/x', table, 'darwin', '/proc', missing)).toEqual([]);
+        expect(pidsWithHome('/tmp/x', [], 'darwin')).toEqual([]);
+    });
+
+    it('are only looked for, on macOS, among orphans started since the run', () => {
+        const now = Date.parse('Fri Nov 20 10:00:05 2026');
+        const table = [
+            proc(7, 1, 7, 'Fri Nov 20 10:00:05 2026'),
+            proc(8, 1, 8, 'Fri Nov 20 09:00:00 2026'),
+            proc(9, 5, 9, 'Fri Nov 20 10:00:06 2026'),
+            proc(10, 1, 10, 'unreadable'),
+        ];
+        expect(pids(possibleOrphans(table, now, 'darwin'))).toEqual([7, 10]);
+        expect(possibleOrphans(table, now, 'linux')).toHaveLength(4);
     });
 });
 
