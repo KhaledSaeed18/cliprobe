@@ -9,7 +9,7 @@ Usage:
 With no args after <command>, cliprobe probes "<command> --version" and
 "<command> --help". With args, it probes exactly that invocation; with --bare,
 the command alone. --probe adds more invocations to the same run, such as a
-watch or serve command for ctrl-c and sigterm. An argument containing
+watch or serve command for ctrl-c, sigterm and hangup. An argument containing
 {fixture} gets the path of a temporary directory of file names with control
 characters in them, for the control-chars check.
 
@@ -54,6 +54,11 @@ Checks:
                 later, prints a stack trace, or exits and leaves child
                 processes running (a dev server holding its port). Skipped
                 when the command finishes first, as for ctrl-c.
+  hangup        Closes the command's terminal after 1 s, as closing a tab or
+                losing an SSH connection does. Warns if it is still running
+                3 s later, or ends and leaves processes running. Right for a
+                daemon, so accept the warning there. Skipped when the command
+                finishes first, as for ctrl-c.
   restore       Runs the command under a terminal and, for your own probes,
                 types Ctrl-C after 1 s, as a person would. Warns if it leaves
                 the cursor hidden, the alternate screen, mouse or focus

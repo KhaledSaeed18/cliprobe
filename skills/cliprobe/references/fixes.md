@@ -74,6 +74,15 @@ process.once('SIGTERM', () => {
 
 A shell wrapper should `exec` its last command (`sh -c 'exec node server.js'`), so the signal goes straight to it instead of to a shell that dies and leaves it running.
 
+**hangup:** leave SIGHUP alone, as Node's default is to die by it. If you handle it to clean up, finish by exiting, and stop any `detached` child yourself, since the terminal's SIGHUP doesn't reach it:
+
+```js
+process.once('SIGHUP', async () => {
+  await cleanUp();
+  process.kill(process.pid, 'SIGHUP'); // the handler is gone, so this ends the process
+});
+```
+
 **restore:** switch every mode back off on the way out, including after Ctrl-C, and leave the terminal's settings (raw mode, echo) as you found them; Node does that for `setRawMode` unless it is killed. Node runs `exit` handlers on `process.exit()` but not when a signal kills it, so turn SIGINT into an exit, and in raw mode, where Ctrl-C arrives as the key `\x03`, exit on that key too:
 
 ```js
@@ -93,4 +102,4 @@ const shown = name.replace(
 
 Also escape U+2028, U+2029 and the bidi controls (U+202A to U+202E, U+2066 to U+2069) if names may come from untrusted sources.
 
-For a CLI written in another language, the same rules apply: stop quietly on a broken pipe, decide color from whether the output is a terminal and from `NO_COLOR`, never read stdin before handling `--help` and `--version`, die by the signal after cleaning up, stop child processes on SIGTERM, restore terminal modes on exit, and escape names before printing them.
+For a CLI written in another language, the same rules apply: stop quietly on a broken pipe, decide color from whether the output is a terminal and from `NO_COLOR`, never read stdin before handling `--help` and `--version`, die by the signal after cleaning up, stop child processes on SIGTERM, exit on SIGHUP, restore terminal modes on exit, and escape names before printing them.

@@ -62,6 +62,7 @@ describe('restore: terminal settings (#35)', () => {
             timedOut: false,
             scriptStderr: '',
             truncated: false,
+            leftRunning: [],
             settingsOff: ['echo'],
         };
         expect(judgeRestore(r)).toEqual({
@@ -177,6 +178,7 @@ describe('judgeRestore', () => {
         timedOut: false,
         scriptStderr: '',
         truncated: false,
+        leftRunning: [],
     };
 
     it('reports a spawn error', () => {

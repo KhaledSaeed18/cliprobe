@@ -4,6 +4,7 @@ import type { ColorResult } from '../checks/color.ts';
 import type { ControlCharsResult } from '../checks/control-chars.ts';
 import type { CtrlCResult } from '../checks/ctrl-c.ts';
 import { CHECK_NAMES, type CheckName } from '../checks/index.ts';
+import type { HangupResult } from '../checks/hangup.ts';
 import type { PipeEscapesResult } from '../checks/pipe-escapes.ts';
 import type { RestoreResult } from '../checks/restore.ts';
 import type { SigtermResult } from '../checks/sigterm.ts';
@@ -33,6 +34,7 @@ export interface DetailsByCheck {
     stdin: Details<StdinResult>;
     'ctrl-c': Details<CtrlCResult>;
     sigterm: Details<SigtermResult>;
+    hangup: Details<HangupResult>;
     restore: Details<RestoreResult>;
     'control-chars': Details<ControlCharsResult>;
     startup: Details<StartupResult>;

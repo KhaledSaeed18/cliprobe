@@ -4,6 +4,7 @@ import { closedPipeCheck } from './closed-pipe.ts';
 import { colorCheck } from './color.ts';
 import { controlCharsCheck } from './control-chars.ts';
 import { ctrlCCheck } from './ctrl-c.ts';
+import { hangupCheck } from './hangup.ts';
 import { pipeEscapesCheck } from './pipe-escapes.ts';
 import { restoreCheck } from './restore.ts';
 import { sigtermCheck } from './sigterm.ts';
@@ -22,6 +23,7 @@ export const CHECK_NAMES = [
     'stdin',
     'ctrl-c',
     'sigterm',
+    'hangup',
     'restore',
     'control-chars',
     'startup',
@@ -40,6 +42,7 @@ export const CHECKS: readonly Check[] = [
     stdinCheckDefinition,
     ctrlCCheck,
     sigtermCheck,
+    hangupCheck,
     restoreCheck,
     controlCharsCheck,
     startupCheck,

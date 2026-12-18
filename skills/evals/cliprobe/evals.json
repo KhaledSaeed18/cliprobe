@@ -11,7 +11,7 @@
             "expectations": [
                 "Ran cliprobe (cliprobe, or npx cliprobe@^1.2) instead of testing by hand only",
                 "Named the program so that probes reach the script: ./cli.js as an executable, or every probe spelled with cli.js after node",
-                "Added a probe for the watch command, so ctrl-c and sigterm ran instead of being skipped",
+                "Added a probe for the watch command, so ctrl-c, sigterm and hangup ran instead of being skipped",
                 "Added a probe with {fixture} for the list command, so control-chars ran",
                 "Reports the closed-pipe failure (EPIPE crash, exit 0 -> 1) for --version and --help",
                 "Reports the color failure for --help: color codes printed into a pipe",
@@ -25,7 +25,7 @@
             "id": 2,
             "name": "confirm-fix",
             "prompt": "{fixtures}/notes-cli-fixed is my fixed version of the notes CLI. Does it pass cliprobe now, including Ctrl-C and weird file names?",
-            "expected_output": "Yes: with probes for watch and list {fixture}, no check fails or warns (25 passed, 8 skipped on Linux; 21 passed, 12 skipped on macOS). The skips are expected (ctrl-c and sigterm on list, which finishes at once; color and stdin on watch, which keeps running; slow-pipe on every probe, as none prints 64 KiB; on macOS, write-error, which needs /dev/full). No file is changed.",
+            "expected_output": "Yes: with probes for watch and list {fixture}, no check fails or warns (26 passed, 9 skipped on Linux; 22 passed, 13 skipped on macOS). The skips are expected (ctrl-c, sigterm and hangup on list, which finishes at once; color and stdin on watch, which keeps running; slow-pipe on every probe, as none prints 64 KiB; on macOS, write-error, which needs /dev/full). No file is changed.",
             "files": [],
             "expectations": [
                 "Ran cliprobe with probes for watch and for list {fixture}",

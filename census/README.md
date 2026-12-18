@@ -34,7 +34,7 @@ Each command is probed as a user would first try it: `cliprobe -- <command>`, so
 
 ## The watch and serve census
 
-`--help` and `--version` finish at once, so the top 100 say nothing about the checks that need a command that keeps running: ctrl-c, sigterm, and the closed-pipe and write-error verdicts for servers and watchers. `watch/list.json` is for those. Each entry is one invocation as a user would type it (`vite`, `jest --watchAll`, `nodemon src/server.js`), run with every default check in `watch/project`, a project with one source file, one server, a style sheet and a test for each test runner.
+`--help` and `--version` finish at once, so the top 100 say nothing about the checks that need a command that keeps running: ctrl-c, sigterm, hangup, and the closed-pipe and write-error verdicts for servers and watchers. `watch/list.json` is for those. Each entry is one invocation as a user would type it (`vite`, `jest --watchAll`, `nodemon src/server.js`), run with every default check in `watch/project`, a project with one source file, one server, a style sheet and a test for each test runner.
 
 The list is chosen by hand, since no ranking says which commands have a watch mode. To add one, pin its package in `packages`, add the invocation to `probes`, and run the census; an invocation that exits at once in the container (a missing peer, a port in use) shows up as skips with its exit code, and should be fixed or dropped.
 

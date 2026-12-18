@@ -31,7 +31,7 @@ npx cliprobe -- tsx
 ```
 
 ```
-cliprobe 1.11.0: closed-pipe, write-error, slow-pipe, color, pipe-escapes, stdin, ctrl-c, sigterm, restore, control-chars checks for tsx
+cliprobe 1.12.0: closed-pipe, write-error, slow-pipe, color, pipe-escapes, stdin, ctrl-c, sigterm, hangup, restore, control-chars checks for tsx
 
 closed-pipe
   FAIL   tsx --version  crashed when stdout was closed (exit 0 -> 1)
@@ -66,6 +66,9 @@ ctrl-c
 sigterm
   SKIP   tsx            needs a probe that keeps running, such as a watch or serve command (--probe), or --bare
 
+hangup
+  SKIP   tsx            needs a probe that keeps running, such as a watch or serve command (--probe), or --bare
+
 restore
   PASS   tsx --version  left no terminal mode switched on and the terminal's settings as it found them when it exited
   PASS   tsx --help     left no terminal mode switched on and the terminal's settings as it found them when it exited
@@ -73,7 +76,7 @@ restore
 control-chars
   SKIP   tsx            no {fixture} in the arguments; add a probe that takes a path, e.g. --probe "ls {fixture}"
 
-2 failed, 2 warned, 8 passed, 5 skipped
+2 failed, 2 warned, 8 passed, 6 skipped
 ```
 
 <sub>tsx 4.23.15 on Linux, run offline in a container in December 2026. On macOS, write-error is skipped.</sub>
@@ -82,9 +85,9 @@ control-chars
 
 When a program's output goes into a reader that stops early (`| head`, `grep -q`, a closed agent pipe), its next write to stdout fails. A well-behaved program exits quietly. Many Node.js CLIs instead crash with `Error: write EPIPE`, a stack trace, and exit code 1. That breaks scripts running under `set -o pipefail` and confuses agents that read stderr.
 
-In a census of the 100 most-downloaded npm packages that ship a command (119 commands, run offline in a throwaway container), **9 crashed this way every time**: esbuild, browserslist, update-browserslist-db, autoprefixer, husky, tsconfck, ts-jest, rolldown, and tsx on `--version`. Since then esbuild, browserslist and autoprefixer have fixed it; the other six still crash at their December 2026 versions. The best-known existing CLI auditor rated the first 8 as passing its SIGPIPE check. The same census found two commands that print color codes into a pipe (`giget --help`, `tsx --help`), five whose `--help` or `--version` waits for stdin (he, cssesc, ansi-html, webpack and webpack-dev-server), and no false failures: every `FAIL` reproduced by hand. (A census of `--help` and `--version` can't exercise slow-pipe, ctrl-c, sigterm or control-chars, which need a command that prints a lot, keeps running or takes a path; their fixtures and real-tool tests are in `test/`, and a [second census](https://github.com/KhaledSaeed18/cliprobe/blob/main/census/results/watch.md) runs 46 watch and serve modes for the checks that need a command that keeps running.) The census is repeatable: [`census/`](https://github.com/KhaledSaeed18/cliprobe/tree/main/census) pins the packages, runs them offline with one command, and keeps [the latest results](https://github.com/KhaledSaeed18/cliprobe/blob/main/census/results/top-100.md).
+In a census of the 100 most-downloaded npm packages that ship a command (119 commands, run offline in a throwaway container), **9 crashed this way every time**: esbuild, browserslist, update-browserslist-db, autoprefixer, husky, tsconfck, ts-jest, rolldown, and tsx on `--version`. Since then esbuild, browserslist and autoprefixer have fixed it; the other six still crash at their December 2026 versions. The best-known existing CLI auditor rated the first 8 as passing its SIGPIPE check. The same census found two commands that print color codes into a pipe (`giget --help`, `tsx --help`), five whose `--help` or `--version` waits for stdin (he, cssesc, ansi-html, webpack and webpack-dev-server), and no false failures: every `FAIL` reproduced by hand. (A census of `--help` and `--version` can't exercise slow-pipe, ctrl-c, sigterm, hangup or control-chars, which need a command that prints a lot, keeps running or takes a path; their fixtures and real-tool tests are in `test/`, and a [second census](https://github.com/KhaledSaeed18/cliprobe/blob/main/census/results/watch.md) runs 46 watch and serve modes for the checks that need a command that keeps running.) The census is repeatable: [`census/`](https://github.com/KhaledSaeed18/cliprobe/tree/main/census) pins the packages, runs them offline with one command, and keeps [the latest results](https://github.com/KhaledSaeed18/cliprobe/blob/main/census/results/top-100.md).
 
-The other checks cover the rest of what goes wrong between a program and the thing reading it: output lost on a full disk while the program exits 0, color codes leaking into logs and agent transcripts, Ctrl-C that is ignored or ends in a stack trace, child processes left running after `kill` or `docker stop`, a terminal left with a hidden cursor or no line wrapping after Ctrl-C, and file names that can send escape sequences to your terminal.
+The other checks cover the rest of what goes wrong between a program and the thing reading it: output lost on a full disk while the program exits 0, color codes leaking into logs and agent transcripts, Ctrl-C that is ignored or ends in a stack trace, child processes left running after `kill` or `docker stop`, servers that keep running after their terminal closes, a terminal left with a hidden cursor or no line wrapping after Ctrl-C, and file names that can send escape sequences to your terminal.
 
 - **Evidence, never a score.** Every result is a verdict with the error line, the first stack frame in the target's own code, or the escape sequence that leaked.
 - **No false fails.** A new check starts as warn-only and is calibrated against real tools before it may fail.
@@ -102,7 +105,7 @@ The other checks cover the rest of what goes wrong between a program and the thi
 - [JSON output](#json-output)
 - [In your test suite](#in-your-test-suite)
 - [Stability](#stability)
-- [Checks](#checks): [closed-pipe](#closed-pipe), [write-error](#write-error), [slow-pipe](#slow-pipe), [color](#color), [pipe-escapes](#pipe-escapes), [stdin](#stdin), [ctrl-c](#ctrl-c), [sigterm](#sigterm), [restore](#restore), [control-chars](#control-chars), [info checks](#info-checks)
+- [Checks](#checks): [closed-pipe](#closed-pipe), [write-error](#write-error), [slow-pipe](#slow-pipe), [color](#color), [pipe-escapes](#pipe-escapes), [stdin](#stdin), [ctrl-c](#ctrl-c), [sigterm](#sigterm), [hangup](#hangup), [restore](#restore), [control-chars](#control-chars), [info checks](#info-checks)
 - [Fixing a failure in a Node.js CLI](#fixing-a-failure-in-a-nodejs-cli)
 - [Agent skill](#agent-skill)
 - [Safety](#safety)
@@ -112,7 +115,7 @@ The other checks cover the rest of what goes wrong between a program and the thi
 
 ## Installation
 
-Requires Node.js 22.12 or later, on macOS or Linux (including Alpine). Windows isn't supported yet. The terminal checks (color, restore and control-chars) also need the system's `script` command, which macOS has and most Linux distributions install by default. Without it they're skipped, and each skip says so. If it's missing, install the package that has it: `bsdutils` on Debian and Ubuntu, `util-linux-script` on Fedora, `util-linux-misc` on Alpine. The write-error check needs Linux's `/dev/full`, so it's skipped on macOS.
+Requires Node.js 22.12 or later, on macOS or Linux (including Alpine). Windows isn't supported yet. The terminal checks (color, hangup, restore and control-chars) also need the system's `script` command, which macOS has and most Linux distributions install by default. Without it they're skipped, and each skip says so. If it's missing, install the package that has it: `bsdutils` on Debian and Ubuntu, `util-linux-script` on Fedora, `util-linux-misc` on Alpine. The write-error check needs Linux's `/dev/full`, so it's skipped on macOS.
 
 Run it without installing:
 
@@ -354,9 +357,9 @@ From 1.0, cliprobe follows semantic versioning, and these hold for every 1.x rel
 
 ## Checks
 
-A default run does the ten checks below: closed-pipe, write-error, slow-pipe, color, pipe-escapes, stdin, ctrl-c, sigterm, restore and control-chars. Each one reports evidence, never a score. Two info checks, startup and baseline, run only when you name them with `--check`.
+A default run does the eleven checks below: closed-pipe, write-error, slow-pipe, color, pipe-escapes, stdin, ctrl-c, sigterm, hangup, restore and control-chars. Each one reports evidence, never a score. Two info checks, startup and baseline, run only when you name them with `--check`.
 
-A command that keeps running, such as a server, a watcher or a full-screen program, is what ctrl-c, sigterm and restore need. Give it after the command, or add it with `--probe` to keep the `--version` and `--help` probes in the same run; ctrl-c and sigterm only run the probes you name, and control-chars only those with `{fixture}`, so one run covers every check:
+A command that keeps running, such as a server, a watcher or a full-screen program, is what ctrl-c, sigterm, hangup and restore need. Give it after the command, or add it with `--probe` to keep the `--version` and `--help` probes in the same run; ctrl-c, sigterm and hangup only run the probes you name, and control-chars only those with `{fixture}`, so one run covers every check:
 
 ```sh
 npx cliprobe --probe "serve --port 0" --probe "scan {fixture}" -- my-cli
@@ -455,7 +458,7 @@ cliprobe lets the command run for 1 second, then sends SIGINT to its process gro
 | `WARN`  | Exited 0, so a script or an agent can't tell the work was interrupted, or exited but left processes running that ignored the Ctrl-C (the evidence names the first)                                       |
 | `SKIP`  | Finished before the Ctrl-C, as `--version` and `--help` do: probe a command that keeps running. With `--bare`, also a command still running after the Ctrl-C that never printed anything, as a REPL does |
 
-A stack trace printed before the Ctrl-C doesn't count. Python's default `KeyboardInterrupt` traceback is the classic failure here, so `python3 -c 'import time; time.sleep(30)'` fails. Across 42 watch modes, dev servers and long tasks run offline (vite, webpack, tsc, jest, Next.js, Nuxt, Astro, wrangler, nodemon and more), every one stopped within 60 ms of the Ctrl-C, whether it came after 1, 3 or 6 seconds, so the timing rarely matters. 13 of them exit 0 on purpose, among them `tsc --watch`, webpack, `next dev` and `nuxt dev`: that is a warn, not a fail. The repeatable [census of watch and serve modes](https://github.com/KhaledSaeed18/cliprobe/blob/main/census/results/watch.md) agrees: of its 45 invocations that kept running, none failed, and 15 exit 0 after Ctrl-C.
+A stack trace printed before the Ctrl-C doesn't count. Python's default `KeyboardInterrupt` traceback is the classic failure here, so `python3 -c 'import time; time.sleep(30)'` fails. Across 42 watch modes, dev servers and long tasks run offline (vite, webpack, tsc, jest, Next.js, Nuxt, Astro, wrangler, nodemon and more), every one stopped within 60 ms of the Ctrl-C, whether it came after 1, 3 or 6 seconds, so the timing rarely matters. 13 of them exit 0 on purpose, among them `tsc --watch`, webpack, `next dev` and `nuxt dev`: that is a warn, not a fail. The repeatable [census of watch and serve modes](https://github.com/KhaledSaeed18/cliprobe/blob/main/census/results/watch.md) agrees: of its 45 invocations that kept running, none failed, and 14 exit 0 after Ctrl-C (so does `tsc-watch` in most runs; in a few it dies by SIGINT first).
 
 A REPL run with `--bare` (`npx cliprobe --bare -- python3`) gets a pipe as stdin here, not a terminal, so it waits to read a script and may not stop on Ctrl-C, which nobody at a terminal sees. So with `--bare`, a command that is still running 3 seconds after the Ctrl-C and never printed anything is skipped, as restore skips REPLs, rather than failed. One that printed something first, such as a server's banner, still fails. To check a REPL's Ctrl-C, try it in a terminal.
 
@@ -472,6 +475,18 @@ The verdict is about the program itself: it passes once it exits, even if a chil
 | `SKIP`  | Finished before the SIGTERM, as `--version` and `--help` do: probe a command that keeps running                                             |
 
 It only warns for now. Across 44 watch modes, dev servers and long tasks run offline, every one exited within 90 ms of the SIGTERM, and 37 left nothing behind: vite, webpack, tsc, jest, Next.js, Nuxt, Astro, wrangler, nodemon, concurrently and more stop their own children. All 7 warnings were real, with the process still running 5 seconds later: `npm run dev`, `npm run serve` and `npx vite`, because npm dies on SIGTERM without passing it on (run `node` directly in a container or a process manager), and shell wrappers such as `sh -c 'node server.js'` or `bash -c 'sleep 30; echo done'`. Nothing ignored SIGTERM or printed a stack trace. In the repeatable [census of watch and serve modes](https://github.com/KhaledSaeed18/cliprobe/blob/main/census/results/watch.md), 44 of 45 left nothing behind; `run-p` (npm-run-all2) exits and leaves its npm scripts running.
+
+### hangup
+
+Closing a terminal tab or losing an SSH connection sends SIGHUP to whatever was running in the foreground, and ends its stdin. A program that survives that keeps running with nobody to see it, holding its port: the next start then fails with "address already in use". cliprobe runs the command under a terminal for 1 second, then closes that terminal for real, and gives the command and everything it started 3 seconds to end. What is still running then is listed and killed. Results:
+
+| Verdict | Meaning                                                                                                                                |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `PASS`  | Ended when its terminal closed, and left nothing running                                                                               |
+| `WARN`  | Still running 3 seconds later, or ended but left processes running (the evidence names the first)                                      |
+| `SKIP`  | Finished before the terminal closed, as `--version` and `--help` do: probe a command that keeps running. Or no usable `script` command |
+
+It only warns, because some programs survive on purpose: a daemon that reloads its configuration on SIGHUP, or anything started with `nohup`. If that is yours, [accept the warning](#config-file) with that reason. The usual way to get it by accident is a child started with Node's `detached` option or `setsid`: it has a session of its own, which the terminal's SIGHUP never reaches. The verdict can differ between systems: a program that handles SIGHUP without exiting and then prints something ends on Linux, where writing to a closed terminal fails, but not on macOS. In the repeatable [census of watch and serve modes](https://github.com/KhaledSaeed18/cliprobe/blob/main/census/results/watch.md), run on Linux, all 45 invocations that kept running ended with their terminal and left nothing behind.
 
 ### restore
 
@@ -580,6 +595,15 @@ process.once('SIGTERM', () => {
 
 A shell wrapper should `exec` its last command (`sh -c 'exec node server.js'`), so the signal goes straight to it instead of to a shell that dies and leaves it running.
 
+**hangup:** leave SIGHUP alone, as Node's default is to die by it. If you handle it to clean up, finish by exiting, and stop any `detached` child yourself, since the terminal's SIGHUP doesn't reach it:
+
+```js
+process.once('SIGHUP', async () => {
+  await cleanUp();
+  process.kill(process.pid, 'SIGHUP'); // the handler is gone, so this ends the process
+});
+```
+
 **restore:** switch every mode back off on the way out, including after Ctrl-C. Node runs `exit` handlers on `process.exit()` but not when a signal kills it, so turn SIGINT into an exit, and in raw mode, where Ctrl-C arrives as the key `\x03`, exit on that key too:
 
 ```js
@@ -618,7 +642,7 @@ cliprobe executes the program you name, so only probe programs you trust. It lim
 - **No shell.** The target runs in your current directory, started directly.
 - **A minimal environment.** A temporary `HOME` and no tokens from your shell; see [the probe's environment](#the-probes-environment).
 - **Only your arguments.** cliprobe passes the arguments you give, after the command or with `--probe`, or `--version` and `--help`, or none with `--bare`. With no command, they come from `cliprobe.config.json` in the current directory, which is data, never code. Only the baseline check, when you name it, adds an unknown flag.
-- **No input.** stdin is closed (`/dev/null`); the stdin, ctrl-c and sigterm checks use a pipe that they never write to. The only input cliprobe ever sends is Ctrl-C, from the ctrl-c and restore checks, and SIGTERM, from the sigterm check, to probes you write.
+- **No input.** stdin is closed (`/dev/null`); the stdin, ctrl-c and sigterm checks use a pipe that they never write to, and the hangup check a terminal nobody types in. The only input cliprobe ever sends is Ctrl-C, from the ctrl-c and restore checks, SIGTERM, from the sigterm check, and the SIGHUP of a closed terminal, from the hangup check, to probes you write.
 - **Nothing left running.** It kills each run's whole process group on timeout, including under a pseudo-terminal. When a program exits, it kills whatever the program left running, in its group or started in another one, in every check. It knows them by their parent, their process group and the temporary `HOME` they inherit, so only a process that leaves all three behind can escape. macOS hides the environment of its own programs (such as `/bin/sleep`), so there one of those, started in another session by a program that exits within 200 ms, is missed too.
 - **Clean when interrupted.** If cliprobe itself is stopped by Ctrl-C, SIGTERM or SIGHUP, it first kills the probe it is running and removes its temporary directories and any half-written report file, then exits by the same signal (130, 143 or 129).
 
@@ -640,11 +664,11 @@ A probe gets only these variables. Nothing else from your shell reaches it, not 
 | `SHELL`              | `/bin/sh` in runs under a terminal, which `script` needs                                                  |
 | `SCRIPT`             | `/dev/null` in runs under a terminal on macOS, set by `script` itself                                     |
 
-The runs under a terminal are color's second and third, restore's, and control-chars'.
+The runs under a terminal are color's second and third, hangup's, restore's, and control-chars'.
 
 ## FAQ
 
-**Why were ctrl-c, sigterm and control-chars skipped?** They need probes that a plain `--version` and `--help` run doesn't have: ctrl-c and sigterm need a command that keeps running, such as a server or a watcher, and control-chars needs one that prints file names from `{fixture}`. Add them with `--probe`, so one run covers every check: `npx cliprobe --probe "serve --port 0" --probe "list {fixture}" -- my-cli`. If the reason adds that the probe exited with a failure code, it never ran as intended: check its arguments, and with `-- node ./cli.js`, name the script in the probe (`--probe "./cli.js serve"`).
+**Why were ctrl-c, sigterm, hangup and control-chars skipped?** They need probes that a plain `--version` and `--help` run doesn't have: ctrl-c, sigterm and hangup need a command that keeps running, such as a server or a watcher, and control-chars needs one that prints file names from `{fixture}`. Add them with `--probe`, so one run covers every check: `npx cliprobe --probe "serve --port 0" --probe "list {fixture}" -- my-cli`. If the reason adds that the probe exited with a failure code, it never ran as intended: check its arguments, and with `-- node ./cli.js`, name the script in the probe (`--probe "./cli.js serve"`).
 
 **Why was write-error skipped?** It needs `/dev/full`, which only Linux has, so on macOS every probe is skipped. Run cliprobe in CI on a Linux runner or in a container to get its verdict. It is also skipped for a probe that writes nothing to stdout.
 

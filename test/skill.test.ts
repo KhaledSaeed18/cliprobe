@@ -113,7 +113,7 @@ describe('agent skill: eval fixtures', () => {
         expect(parsed.skill_name).toBe('cliprobe');
         expect(parsed.evals.every((e) => e.prompt.includes('{fixtures}'))).toBe(true);
         expect(evals).toContain('7 failures');
-        expect(evals).toContain('25 passed, 8 skipped on Linux; 21 passed, 12 skipped on macOS');
+        expect(evals).toContain('26 passed, 9 skipped on Linux; 22 passed, 13 skipped on macOS');
     });
 
     it('notes-cli: fails where evals.json says, and nowhere else', async () => {
@@ -132,7 +132,8 @@ describe('agent skill: eval fixtures', () => {
             'fail ctrl-c watch',
             'fail control-chars list {fixture}',
         ]);
-    });
+        // Every check on four probes, with the timeout paid in full: near 30 s on slow runners.
+    }, 90_000);
 
     it('notes-cli-fixed: passes every check that can judge it', async () => {
         const { status, report } = await probeJson([join(root, 'notes-cli-fixed', 'cli.js')], {
@@ -141,10 +142,10 @@ describe('agent skill: eval fixtures', () => {
         expect(status).toBe(0);
         expect(report.summary).toMatchObject(
             hasDevFull()
-                ? { pass: 25, fail: 0, warn: 0, skip: 8, error: 0 }
-                : { pass: 21, fail: 0, warn: 0, skip: 12, error: 0 }
+                ? { pass: 26, fail: 0, warn: 0, skip: 9, error: 0 }
+                : { pass: 22, fail: 0, warn: 0, skip: 13, error: 0 }
         );
-    });
+    }, 90_000);
 
     it('verify mode detects changed, deleted and added files', async () => {
         const verify = (): Promise<{ stdout: string }> =>

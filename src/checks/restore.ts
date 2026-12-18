@@ -32,6 +32,34 @@ const WRAPPER_EXEC_FAILED = /^sh: [^\n]*(cannot execute|exec format error)/i;
 /** What the Ctrl-C key sends to a terminal. */
 const CTRL_C_KEY = '\x03';
 
+/**
+ * A PTY run with `spawnError` set when the file can't run on this system. Under a PTY
+ * that is only the complaint of the shell that runs it ("sh: ./x: cannot execute binary
+ * file"), with exit 126 or 127, or 1 from BSD script when the shell execs it, so either
+ * sign counts, on a file no shell would run.
+ */
+export function withExecFailure(r: PtyResult, command: string): PtyResult {
+    const notRun =
+        r.spawnError === undefined &&
+        (r.exitCode === 126 || r.exitCode === 127 || WRAPPER_EXEC_FAILED.test(r.output)) &&
+        cannotExecute(command);
+    return notRun
+        ? { ...r, spawnError: notAProgram(command, "the terminal's shell could not exec it") }
+        : r;
+}
+
+/** Why a command can't be run under a terminal here at all, or undefined if it can. */
+export function cannotRunInTerminal(command: string): Judgement | undefined {
+    const support = ptySupport();
+    // Under a PTY a missing command is only a line of shell output, so ask first.
+    if (findCommand(command) === undefined) {
+        return { verdict: 'error', reason: 'could not start: command not found' };
+    }
+    return support.ok
+        ? undefined
+        : { verdict: 'skip', reason: `needs a terminal (${support.reason})` };
+}
+
 export function judgeRestore(r: PtyResult): Judgement {
     if (r.spawnError) return { verdict: 'error', reason: `could not start: ${r.spawnError}` };
     const interrupted = r.inputSentMs !== undefined;
@@ -84,7 +112,7 @@ export async function restore(
     args: readonly string[],
     { timeout, interrupt }: { timeout: number; interrupt: boolean }
 ): Promise<RestoreResult> {
-    const r = await runPty(command, args, {
+    const run = await runPty(command, args, {
         timeout: interrupt ? CTRL_C_DELAY_MS + CTRL_C_GRACE_MS : timeout,
         // Typed, not signalled: a program that turned off the terminal's Ctrl-C (raw
         // mode, as full-screen programs and prompts do) gets it as a key, as it would.
@@ -92,26 +120,15 @@ export async function restore(
         // The stty settings it leaves, such as raw mode, which no escape sequence shows.
         settings: true,
     });
-    // Under a PTY, a file this system can't run is only the complaint of the shell
-    // that runs it ("sh: ./x: cannot execute binary file"), with exit 126 or 127, or 1
-    // from BSD script when the shell execs it, so either sign counts, on a file no
-    // shell would run.
-    const notRun =
-        r.spawnError === undefined &&
-        (r.exitCode === 126 || r.exitCode === 127 || WRAPPER_EXEC_FAILED.test(r.output)) &&
-        cannotExecute(command);
-    const judgement = judgeRestore(
-        notRun
-            ? { ...r, spawnError: notAProgram(command, "the terminal's shell could not exec it") }
-            : r
-    );
+    const r = withExecFailure(run, command);
+    const judgement = judgeRestore(r);
     return {
         check: 'restore',
         invocation: [command, ...args],
         ...judgement,
         interrupted: r.inputSentMs !== undefined,
         openModes: judgement.verdict === 'warn' ? findOpenModes(r.output) : [],
-        settingsOff: notRun ? null : (r.settingsOff ?? null),
+        settingsOff: r === run ? (r.settingsOff ?? null) : null,
     };
 }
 
@@ -120,14 +137,7 @@ export const restoreCheck: Check = {
     kind: 'check',
     summary: 'leaves the cursor hidden, the alternate screen or mouse mode on after Ctrl-C',
     async run(target, ctx) {
-        const support = ptySupport();
-        // Under a PTY a missing command is only a line of shell output, so ask first.
-        const notRun: Judgement | undefined =
-            findCommand(target.command) === undefined
-                ? { verdict: 'error', reason: 'could not start: command not found' }
-                : support.ok
-                  ? undefined
-                  : { verdict: 'skip', reason: `needs a terminal (${support.reason})` };
+        const notRun = cannotRunInTerminal(target.command);
         const results: Result[] = [];
         for (const { args, own } of target.probes) {
             if (notRun) {
