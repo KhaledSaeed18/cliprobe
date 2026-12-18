@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.11.4](https://github.com/KhaledSaeed18/cliprobe/compare/v1.11.3...v1.11.4) (2026-12-18)
+
+### Bug Fixes
+
+* **cli:** exit 2 without a temporary folder, and write to a socket stdout ([092de00](https://github.com/KhaledSaeed18/cliprobe/commit/092de00a7501d9b8f5a9107aec8cb37ee9af562c))
+* **config:** read a config file that starts with a byte order mark ([cb05183](https://github.com/KhaledSaeed18/cliprobe/commit/cb05183b2b443f9c5619f65221ba0e5b5ab9c2d1))
+* kill a detached child of a program that exits at once ([36fa8a0](https://github.com/KhaledSaeed18/cliprobe/commit/36fa8a0ba34c6a13374587dffa19ea67a08fd04a))
+* **slow-pipe:** skip every output over 64 MiB, as documented ([3292eb0](https://github.com/KhaledSaeed18/cliprobe/commit/3292eb09c2aa9e8e2023d8fabe979f7f80b4447e))
+
 ## [1.11.3](https://github.com/KhaledSaeed18/cliprobe/compare/v1.11.2...v1.11.3) (2026-12-06)
 
 ## [1.11.2](https://github.com/KhaledSaeed18/cliprobe/compare/v1.11.1...v1.11.2) (2026-12-06)
