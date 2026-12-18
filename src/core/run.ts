@@ -5,6 +5,7 @@ import type { Readable } from 'node:stream';
 import {
     type GroupMember,
     killAll,
+    pidsWithHome,
     type ProcessInfo,
     processTable,
     processTableAsync,
@@ -220,7 +221,17 @@ export function run(
         };
         /** Kills everything the run started, from a fresh look at the process table. */
         const killRun = (): void => {
-            if (tree) killAll(tree.running(processTable()), groups());
+            if (!tree) return;
+            adoptOrphans();
+            killAll(tree.running(processTable()), groups());
+        };
+        /**
+         * Finds what no snapshot linked to the program, by the temporary HOME it
+         * inherited: a detached child of a program that exited right after starting it.
+         */
+        const adoptOrphans = (): void => {
+            const pids = pidsWithHome(dir);
+            if (pids.length > 0) tree?.adopt(processTable(), pids);
         };
         // If cliprobe itself is stopped, nothing it started may outlive it.
         const unregister = onInterrupt(() => {
@@ -394,6 +405,7 @@ export function run(
             proc.stdin?.destroy();
             void (async () => {
                 if (tree) {
+                    adoptOrphans();
                     const left = await watchLeftovers(
                         tree,
                         timedOut || overflowed ? 0 : leftoversMs
