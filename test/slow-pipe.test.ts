@@ -200,6 +200,12 @@ describe('run() with stdout in a file or a slow pipe', () => {
         expect(r.stdoutBytes).toBeGreaterThan(FILE_STDOUT_CAP);
     });
 
+    it('counts as over the cap a fast program that passed it and exited on its own', async () => {
+        const size = String(FILE_STDOUT_CAP + 1);
+        const r = await run('head', ['-c', size, '/dev/zero'], { ...opts, fileStdout: true });
+        expect(r.overflowed).toBe(true);
+    });
+
     it('gets everything a blocking writer sends through the slow pipe', async () => {
         const r = await run('seq', ['1', '200000'], { ...opts, slowStdout: true });
         expect(r.stdoutBytes).toBe(1_288_895);
