@@ -62,6 +62,11 @@ describe('parseConfig', () => {
         });
     });
 
+    it('reads a file that starts with a byte order mark', () => {
+        const bom = String.fromCharCode(0xfeff);
+        expect(parse(`${bom}{ "command": "tool" }`).command).toEqual(['tool']);
+    });
+
     it('fills in what a minimal file leaves out', () => {
         expect(parse({ command: 'tool' })).toEqual({
             command: ['tool'],
