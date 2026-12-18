@@ -1,9 +1,13 @@
+import { mkdtempSync, rmdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { CHECKS, selectChecks } from '../checks/index.ts';
 import { collapseResults, createFixture, expandFixture, usesFixture } from '../core/fixture.ts';
 import { onInterrupt } from '../core/interrupt.ts';
 import type { Check, Result, Target } from '../core/types.ts';
 import { commandProblem } from '../core/which.ts';
 import type { Report } from '../report/types.ts';
+import { describeWriteError } from '../report/write.ts';
 import { VERSION } from '../version.ts';
 import type { Accept } from './config.ts';
 import { ProbeError, UsageError } from './errors.ts';
@@ -12,7 +16,7 @@ import { applyAccepts, type Plan } from './plan.ts';
 /**
  * The checks a plan runs, after everything that can stop a run before any probe
  * starts: an unknown check, no check left, an unsupported platform, a command
- * that can't be run. Each is a ProbeError.
+ * that can't be run, no temporary folder. Each is a ProbeError.
  */
 export function prepare(plan: Plan, platform: NodeJS.Platform = process.platform): Check[] {
     const { checks, unknown } = selectChecks(plan.checks, plan.skip);
@@ -31,6 +35,15 @@ export function prepare(plan: Plan, platform: NodeJS.Platform = process.platform
     // Every check would only say it could not start the command, so say it once.
     const problem = commandProblem(plan.command);
     if (problem !== undefined) throw new ProbeError('COMMAND', problem);
+    // Every run gets a HOME of its own there.
+    try {
+        rmdirSync(mkdtempSync(join(tmpdir(), 'cliprobe-')));
+    } catch (error) {
+        throw new ProbeError(
+            'PLATFORM',
+            `cannot create a temporary folder in ${tmpdir()} (${describeWriteError(error)}); set TMPDIR to a folder you can write to`
+        );
+    }
     return checks;
 }
 
