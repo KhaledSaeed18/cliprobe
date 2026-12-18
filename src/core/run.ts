@@ -97,7 +97,7 @@ export interface RunResult {
     stdout: Buffer;
     stderr: string;
     timedOut: boolean;
-    /** With `fileStdout`: it wrote more than FILE_STDOUT_CAP and was killed for it. */
+    /** With `fileStdout`: it wrote more than FILE_STDOUT_CAP, and was killed if still running. */
     overflowed?: boolean;
     exitCode: number | null;
     signal: NodeJS.Signals | null;
@@ -247,6 +247,8 @@ export function run(
             let stdout = Buffer.concat(stdoutChunks).subarray(0, STDOUT_CAP);
             if (fileStdout && typeof stdoutFd === 'number') {
                 stdoutBytes = fstatSync(stdoutFd).size;
+                // A fast writer can pass the cap and exit between two looks at the file.
+                overflowed ||= stdoutBytes > FILE_STDOUT_CAP;
                 stdout = Buffer.alloc(Math.min(stdoutBytes, STDOUT_CAP));
                 readSync(stdoutFd, stdout, 0, stdout.length, 0);
             }
