@@ -16,6 +16,7 @@ import {
 } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
+import { Writable } from 'node:stream';
 import { join } from 'node:path';
 import { XMLValidator } from 'fast-xml-parser';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -23,11 +24,13 @@ import { parseArgs, UsageError } from '../src/cli/args.ts';
 import { runInterruptCleanups } from '../src/core/interrupt.ts';
 import {
     describeWriteError,
+    ownStream,
     reportPathProblem,
     reportTarget,
+    writeInPlace,
     writeReportFile,
 } from '../src/report/write.ts';
-import { cliprobe, fixture } from './helpers/cli.ts';
+import { cliprobe, cliprobeBin, fixture } from './helpers/cli.ts';
 
 const scratch = mkdtempSync(join(tmpdir(), 'cliprobe-out-'));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
@@ -344,5 +347,64 @@ describe('cliprobe --output-file', () => {
         expect(r.stdout).toMatch(/^cliprobe .*closed-pipe check for mkdir\n\n {2}SKIP /);
         expect(r.stdout).toMatch(/0 failed, 0 warned, 0 passed, 1 skipped\n$/);
         expect(r.stderr).toBe(`cliprobe: could not write ${path}: is a directory\n`);
+    });
+});
+
+describe('writeInPlace when a path cannot be opened', () => {
+    const fails = (code: string) => (): Promise<void> =>
+        Promise.reject(Object.assign(new Error(code), { code }));
+
+    it('uses the stream behind the path for a socket, and reports its failure', async () => {
+        let text = '';
+        const stream = new Writable({
+            write(chunk: Buffer, _encoding, done) {
+                text += chunk.toString();
+                done();
+            },
+        });
+        await writeInPlace('/dev/stdout', 'report', fails('ENXIO'), () => stream);
+        expect(text).toBe('report');
+        const broken = new Writable({ write: (_c, _e, done) => done(new Error('EPIPE')) });
+        broken.on('error', () => undefined);
+        await expect(
+            writeInPlace('/dev/stdout', 'x', fails('ENXIO'), () => broken)
+        ).rejects.toThrow('EPIPE');
+    });
+
+    it('keeps any other failure', async () => {
+        await expect(writeInPlace('/dev/stdout', 'x', fails('EACCES'))).rejects.toThrow('EACCES');
+        await expect(writeInPlace('/tmp/a.sock', 'x', fails('ENXIO'))).rejects.toThrow('ENXIO');
+    });
+
+    it('knows the paths of its own streams', () => {
+        expect(ownStream('/dev/stdout')).toBe(process.stdout);
+        expect(ownStream('/proc/self/fd/1')).toBe(process.stdout);
+        expect(ownStream('/dev/fd/2')).toBe(process.stderr);
+        expect(ownStream('/dev/fd/3')).toBeUndefined();
+    });
+});
+
+describe('--output-file on a stream that is a socket', () => {
+    // Node gives a child's stdout and stderr as sockets, which Linux can't open by path.
+    it.each(['/dev/stdout', '/dev/fd/1', '/dev/stderr'])('writes the report to %s', (path) => {
+        const args = ['--check', 'closed-pipe', '--json', '-o', path, '--', 'printf', 'hi'];
+        const r = cliprobeBin(args);
+        expect(r.status).toBe(0);
+        expect(path === '/dev/stderr' ? r.stderr : r.stdout).toContain('"tool": "cliprobe"');
+        expect(r.stdout).toContain('0 failed');
+    });
+});
+
+describe('a temporary folder that cannot be used', () => {
+    it('stops the run with exit 2 and says what to set', async () => {
+        const missing = join(scratch, 'no-such-tmp');
+        const r = await cliprobe(['--check', 'closed-pipe', '--', 'printf', 'hi'], undefined, {
+            ...process.env,
+            TMPDIR: missing,
+        });
+        expect(r.status).toBe(2);
+        expect(r.stdout).toBe('');
+        expect(r.stderr).toMatch(/^cliprobe: cannot create a temporary folder in .*set TMPDIR/);
+        expect(r.stderr.trim().split('\n')).toHaveLength(1);
     });
 });

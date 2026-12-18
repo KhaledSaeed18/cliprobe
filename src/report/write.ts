@@ -131,6 +131,36 @@ export function reportPathProblem(path: string): string | undefined {
     }
 }
 
+/** cliprobe's own stdout or stderr, when the path names one of them. */
+export function ownStream(path: string): NodeJS.WritableStream | undefined {
+    const name = /^\/(?:dev|proc\/self)\/(?:fd\/)?(stdout|stderr|1|2)$/.exec(resolve(path))?.[1];
+    if (name === 'stdout' || name === '1') return process.stdout;
+    if (name === 'stderr' || name === '2') return process.stderr;
+    return undefined;
+}
+
+/**
+ * Opens and writes the path. Linux can't open /dev/stdout when it is a socket, as
+ * it is under a Node.js parent or systemd (ENXIO), so then the stream itself is used.
+ */
+export async function writeInPlace(
+    path: string,
+    text: string,
+    /** Parameters so tests can fail the open on any platform. */
+    write: (path: string, text: string) => Promise<void> = writeFile,
+    streamFor: typeof ownStream = ownStream
+): Promise<void> {
+    try {
+        await write(path, text);
+    } catch (error) {
+        const stream = errorCode(error) === 'ENXIO' ? streamFor(path) : undefined;
+        if (!stream) throw error;
+        await new Promise<void>((done, failed) => {
+            stream.write(text, (problem) => (problem ? failed(problem) : done()));
+        });
+    }
+}
+
 /**
  * Writes a report to `path` as reportTarget decides: a regular file is replaced
  * whole (missing parent folders are created), anything else is written in
@@ -147,7 +177,7 @@ export async function writeReportFile(path: string, text: string): Promise<void>
     }
     if (target.how === 'direct') {
         try {
-            await writeFile(target.path, text);
+            await writeInPlace(target.path, text);
         } catch (error) {
             throw new Error(describeWriteError(error), { cause: error });
         }
